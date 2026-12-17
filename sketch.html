@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Spiral of fifths ring</title>
-<meta name="claude:search" content="An interactive sketch of a finger ring for musicians: a steel band engraved with a spiral of note names and a dark clicking sleeve whose seven portholes show the chords of one key, with major and minor chord numbers. Click sharpward or flatward to step around the circle of fifths and watch the sleeve walk along the spiral. Like a chord wheel or music-theory decoder ring, drawn as a rotating 3D ring with an unrolled view of the band.">
+<meta name="claude:search" content="An interactive sketch of a finger ring for musicians: a steel band engraved with a spiral of note names and a dark free-spinning sleeve whose seven portholes show the chords of one key, with major and minor chord numbers. Drag the ring to spin the sleeve along the spiral from seven flats to seven sharps, or step key by key. Like a chord wheel or music-theory decoder ring, drawn as a 3D ring with an unrolled view of the band.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Semi+Condensed:wght@500;600;700&family=Noto+Music&display=swap" rel="stylesheet">
@@ -31,6 +31,7 @@ canvas:active{cursor:grabbing}
 .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
 button{font:600 17px/1 Barlow,system-ui,sans-serif;min-height:48px;padding:0 20px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--ink);display:inline-flex;align-items:center;gap:8px;cursor:pointer}
 button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
 button svg{width:18px;height:18px}
 .go{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .seg{display:inline-flex;gap:3px;margin-top:14px;padding:3px;border:1px solid var(--line);border-radius:999px}
@@ -54,7 +55,7 @@ section+section{margin-top:clamp(24px,4vw,44px)}
 <body>
 <header class="band"><div class="wrap">
 <h1>Spiral of fifths ring</h1>
-<p class="lede">A sketch of the direction. Each click turns the sleeve one fifth and walks it along the spiral, so its seven portholes always show one key's chords, spelled right. The sharps or flats you can see are the key signature.</p>
+<p class="lede">The free-spin version: no clicks, no spring. Drag the ring to spin the sleeve. It walks along the spiral, and each time a key lines up its seven chords appear in the portholes, spelled right, with its key signature showing. It stops at C♭ (7 flats) and C♯ (7 sharps).</p>
 </div></header>
 <main class="band" style="padding-top:0"><div class="wrap">
 <section class="stage">
@@ -82,13 +83,13 @@ section+section{margin-top:clamp(24px,4vw,44px)}
 <section>
 <h2>The band, unrolled</h2>
 <div class="scroll"><svg id="unrolled" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The band unrolled under the sleeve"></svg></div>
-<p class="cap">Steel strip: the whole band, one turn wide, with the spiral of names. Where two names share a column they are the same pitch, one turn apart (F♯ over G♭). Dark: the sleeve, cut by its seven portholes. Dashed: the track hidden inside the sleeve; the white dot is the spring-loaded ball in the band that rides it. Click past C♯ or C♭ to watch it take a one-way shortcut.</p>
+<p class="cap">Steel strip: the whole band, one turn wide, with the spiral of names. Where two names share a column they are the same pitch, one turn apart (F♯ over G♭). Dark: the sleeve, cut by its seven portholes. Dashed: the groove hidden inside the sleeve; the white dot is the pin pressed into the band that rides it, from one end of the groove (C♭) to the other (C♯).</p>
 </section>
-<p class="small">Drawn to scale from spiral.py: US size 9, 1.5 mm letters, ring 9.4 mm wide. Drag the ring to turn it; arrow keys click.</p>
+<p class="small">Drawn to scale from spiral.py: US size 9, 1.5 mm letters, ring 9.4 mm wide. Drag the ring to spin the sleeve; the buttons and arrow keys step one key at a time.</p>
 </div></main>
 <script>
 {
-const G = {"size": 9, "mmPerStop": 5.5889980504913614, "lead": 1.9, "cap": 1.5, "radius": {"bore": 9.4742, "band": 10.674199999999999, "sleeve": 11.6242}, "port": {"w": 2.86, "h": 1.8}, "numCap": 1.1, "sleeve": {"top": -3.275, "bottom": 3.908333333333333}, "band": {"top": -4.383333333333333, "bottom": 5.016666666666667}, "names": [{"i": -8, "label": "F♭", "w": 1.96}, {"i": -7, "label": "C♭", "w": 1.96}, {"i": -6, "label": "G♭", "w": 1.96}, {"i": -5, "label": "D♭", "w": 1.96}, {"i": -4, "label": "A♭", "w": 1.96}, {"i": -3, "label": "E♭", "w": 1.96}, {"i": -2, "label": "B♭", "w": 1.96}, {"i": -1, "label": "F", "w": 1.03}, {"i": 0, "label": "C", "w": 1.03}, {"i": 1, "label": "G", "w": 1.03}, {"i": 2, "label": "D", "w": 1.03}, {"i": 3, "label": "A", "w": 1.03}, {"i": 4, "label": "E", "w": 1.03}, {"i": 5, "label": "B", "w": 1.03}, {"i": 6, "label": "F♯", "w": 1.96}, {"i": 7, "label": "C♯", "w": 1.96}, {"i": 8, "label": "G♯", "w": 1.96}, {"i": 9, "label": "D♯", "w": 1.96}, {"i": 10, "label": "A♯", "w": 1.96}, {"i": 11, "label": "E♯", "w": 1.96}, {"i": 12, "label": "B♯", "w": 1.96}], "ports": [-1, 0, 1, 2, 3, 4, 5], "numerals": {"-1": {"major": -1.8583333333333334, "minor": 1.5416666666666665}, "0": {"major": -1.7, "minor": 1.7}, "1": {"major": -1.5416666666666665, "minor": 1.8583333333333334}, "2": {"major": -1.3833333333333333, "minor": 2.0166666666666666}, "3": {"major": -1.225, "minor": 2.175}, "4": {"major": -1.0666666666666667, "minor": 2.333333333333333}, "5": {"major": -0.9083333333333333, "minor": 2.4916666666666667}}, "rails": {"major": {"nashville": ["4", "1", "5", "2m", "6m", "3m", "7°"], "roman": ["IV", "I", "V", "ii", "vi", "iii", "vii°"]}, "minor": {"nashville": ["♭6", "♭3", "♭7", "4m", "1m", "5m", "2°"], "roman": ["VI", "III", "VII", "iv", "i", "v", "ii°"]}}, "track": {"main": [[9.5, -0.21583333333333354], [9.375, -0.23562499999999997], [9.25, -0.25541666666666685], [9.125, -0.2752083333333335], [9.0, -0.29500000000000015], [8.875, -0.3147916666666668], [8.75, -0.33458333333333334], [8.625, -0.3543750000000001], [8.5, -0.37416666666666687], [8.375, -0.3939583333333334], [8.25, -0.4137500000000002], [8.125, -0.4335416666666667], [8.0, -0.4533333333333335], [7.875, -0.473125], [7.75, -0.4929166666666668], [7.625, -0.5127083333333334], [7.5, -0.5325000000000001], [7.375, -0.5522916666666667], [7.25, -0.5720833333333334], [7.125, -0.591875], [7.0, -0.6116666666666668], [6.875, -0.6314583333333333], [6.75, -0.6512500000000001], [6.625, -0.6710416666666668], [6.5, -0.6908333333333334], [6.375, -0.7106250000000001], [6.25, -0.7304166666666667], [6.125, -0.7502083333333335], [6.0, -0.7700000000000001], [5.875, -0.7897916666666668], [5.75, -0.8095833333333334], [5.625, -0.829375], [5.5, -0.8491666666666668], [5.375, -0.8689583333333335], [5.25, -0.8887500000000002], [5.125, -0.9085416666666668], [5.0, -0.9283333333333335], [4.875, -0.9481250000000001], [4.75, -0.9679166666666668], [4.625, -0.9877083333333334], [4.5, -1.0075], [4.375, -1.0272916666666667], [4.25, -1.0470833333333334], [4.125, -1.066875], [4.0, -1.0866666666666667], [3.875, -1.1064583333333333], [3.75, -1.12625], [3.625, -1.1460416666666666], [3.5, -1.1658333333333335], [3.375, -1.1856250000000002], [3.25, -1.2054166666666668], [3.125, -1.2252083333333335], [3.0, -1.245], [2.875, -1.2647916666666668], [2.75, -1.2845833333333334], [2.625, -1.304375], [2.5, -1.3241666666666667], [2.375, -1.3439583333333334], [2.25, -1.36375], [2.125, -1.3835416666666667], [2.0, -1.4033333333333333], [1.875, -1.423125], [1.75, -1.4429166666666666], [1.625, -1.4627083333333333], [1.5, -1.4825], [1.375, -1.5022916666666668], [1.25, -1.5220833333333335], [1.125, -1.541875], [1.0, -1.5616666666666668], [0.875, -1.5814583333333334], [0.75, -1.60125], [0.625, -1.6210416666666667], [0.5, -1.6408333333333334], [0.375, -1.660625], [0.25, -1.6804166666666667], [0.125, -1.7002083333333333], [0.0, -1.72], [-0.125, -1.7397916666666666], [-0.25, -1.7595833333333333], [-0.375, -1.779375], [-0.5, -1.7991666666666666], [-0.625, -1.8189583333333335], [-0.75, -1.83875], [-0.875, -1.8585416666666665], [-1.0, -1.8783333333333334], [-1.125, -1.8981249999999998], [-1.25, -1.9179166666666667], [-1.375, -1.9377083333333334], [-1.5, -1.9575], [-1.625, -1.9772916666666667], [-1.75, -1.9970833333333333], [-1.875, -2.016875], [-2.0, -2.0366666666666666], [-2.125, -2.0564583333333335], [-2.25, -2.07625], [-2.375, -2.096041666666667], [-2.5, -2.1158333333333332], [-2.625, -2.135625], [-2.75, -2.1554166666666665], [-2.875, -2.1752083333333334], [-3.0, -2.195], [-3.125, -2.2147916666666667], [-3.25, -2.234583333333333], [-3.375, -2.254375], [-3.5, -2.2741666666666664], [-3.625, -2.2939583333333333], [-3.75, -2.31375], [-3.875, -2.3335416666666666], [-4.0, -2.3533333333333335], [-4.125, -2.373125], [-4.25, -2.3929166666666664], [-4.375, -2.4127083333333337], [-4.5, -2.4325]], "drop": [[-4.5, -2.4325], [-4.625, -1.8576139322916667], [-4.75, -1.4255989583333335], [-4.875, -1.1160449218750002], [-5.0, -0.908541666666667], [-5.125, -0.7826790364583336], [-5.25, -0.7180468750000002], [-5.375, -0.694235026041667], [-5.5, -0.6908333333333336]], "climb": [[9.5, -0.21583333333333354], [9.625, -0.7907194010416668], [9.75, -1.2227343750000002], [9.875, -1.5322884114583335], [10.0, -1.7397916666666666], [10.125, -1.865654296875], [10.25, -1.9302864583333335], [10.375, -1.9540983072916667], [10.5, -1.9575]]}, "trackW": 0.8, "ball": {"s": 2.5, "z": -1.3241666666666667, "r": 0.5}, "keys": {"-7": {"major": "C♭", "minor": "A♭", "signature": "7 flats", "accidentals": ["B♭", "E♭", "A♭", "D♭", "G♭", "C♭", "F♭"]}, "-6": {"major": "G♭", "minor": "E♭", "signature": "6 flats", "accidentals": ["B♭", "E♭", "A♭", "D♭", "G♭", "C♭"]}, "-5": {"major": "D♭", "minor": "B♭", "signature": "5 flats", "accidentals": ["B♭", "E♭", "A♭", "D♭", "G♭"]}, "-4": {"major": "A♭", "minor": "F", "signature": "4 flats", "accidentals": ["B♭", "E♭", "A♭", "D♭"]}, "-3": {"major": "E♭", "minor": "C", "signature": "3 flats", "accidentals": ["B♭", "E♭", "A♭"]}, "-2": {"major": "B♭", "minor": "G", "signature": "2 flats", "accidentals": ["B♭", "E♭"]}, "-1": {"major": "F", "minor": "D", "signature": "1 flat", "accidentals": ["B♭"]}, "0": {"major": "C", "minor": "A", "signature": "no sharps or flats", "accidentals": []}, "1": {"major": "G", "minor": "E", "signature": "1 sharp", "accidentals": ["F♯"]}, "2": {"major": "D", "minor": "B", "signature": "2 sharps", "accidentals": ["F♯", "C♯"]}, "3": {"major": "A", "minor": "F♯", "signature": "3 sharps", "accidentals": ["F♯", "C♯", "G♯"]}, "4": {"major": "E", "minor": "C♯", "signature": "4 sharps", "accidentals": ["F♯", "C♯", "G♯", "D♯"]}, "5": {"major": "B", "minor": "G♯", "signature": "5 sharps", "accidentals": ["F♯", "C♯", "G♯", "D♯", "A♯"]}, "6": {"major": "F♯", "minor": "D♯", "signature": "6 sharps", "accidentals": ["F♯", "C♯", "G♯", "D♯", "A♯", "E♯"]}, "7": {"major": "C♯", "minor": "A♯", "signature": "7 sharps", "accidentals": ["F♯", "C♯", "G♯", "D♯", "A♯", "E♯", "B♯"]}}};
+const G = {"variant": "free spin", "shape": "ends", "keys": {"-7": {"major": "C♭", "minor": "A♭", "signature": "7 flats", "accidentals": ["B♭", "E♭", "A♭", "D♭", "G♭", "C♭", "F♭"]}, "-6": {"major": "G♭", "minor": "E♭", "signature": "6 flats", "accidentals": ["B♭", "E♭", "A♭", "D♭", "G♭", "C♭"]}, "-5": {"major": "D♭", "minor": "B♭", "signature": "5 flats", "accidentals": ["B♭", "E♭", "A♭", "D♭", "G♭"]}, "-4": {"major": "A♭", "minor": "F", "signature": "4 flats", "accidentals": ["B♭", "E♭", "A♭", "D♭"]}, "-3": {"major": "E♭", "minor": "C", "signature": "3 flats", "accidentals": ["B♭", "E♭", "A♭"]}, "-2": {"major": "B♭", "minor": "G", "signature": "2 flats", "accidentals": ["B♭", "E♭"]}, "-1": {"major": "F", "minor": "D", "signature": "1 flat", "accidentals": ["B♭"]}, "0": {"major": "C", "minor": "A", "signature": "no sharps or flats", "accidentals": []}, "1": {"major": "G", "minor": "E", "signature": "1 sharp", "accidentals": ["F♯"]}, "2": {"major": "D", "minor": "B", "signature": "2 sharps", "accidentals": ["F♯", "C♯"]}, "3": {"major": "A", "minor": "F♯", "signature": "3 sharps", "accidentals": ["F♯", "C♯", "G♯"]}, "4": {"major": "E", "minor": "C♯", "signature": "4 sharps", "accidentals": ["F♯", "C♯", "G♯", "D♯"]}, "5": {"major": "B", "minor": "G♯", "signature": "5 sharps", "accidentals": ["F♯", "C♯", "G♯", "D♯", "A♯"]}, "6": {"major": "F♯", "minor": "D♯", "signature": "6 sharps", "accidentals": ["F♯", "C♯", "G♯", "D♯", "A♯", "E♯"]}, "7": {"major": "C♯", "minor": "A♯", "signature": "7 sharps", "accidentals": ["F♯", "C♯", "G♯", "D♯", "A♯", "E♯", "B♯"]}}, "lo": -7, "hi": 7, "size": 9, "mmPerStop": 5.5889980504913614, "lead": 1.9, "cap": 1.5, "radius": {"bore": 9.4742, "band": 10.674199999999999, "sleeve": 11.6242}, "port": {"w": 2.86, "h": 1.8}, "numCap": 1.1, "sleeve": {"top": -3.275, "bottom": 3.908333333333333}, "band": {"top": -4.383333333333333, "bottom": 5.016666666666667}, "names": [{"i": -8, "label": "F♭", "w": 1.96}, {"i": -7, "label": "C♭", "w": 1.96}, {"i": -6, "label": "G♭", "w": 1.96}, {"i": -5, "label": "D♭", "w": 1.96}, {"i": -4, "label": "A♭", "w": 1.96}, {"i": -3, "label": "E♭", "w": 1.96}, {"i": -2, "label": "B♭", "w": 1.96}, {"i": -1, "label": "F", "w": 1.03}, {"i": 0, "label": "C", "w": 1.03}, {"i": 1, "label": "G", "w": 1.03}, {"i": 2, "label": "D", "w": 1.03}, {"i": 3, "label": "A", "w": 1.03}, {"i": 4, "label": "E", "w": 1.03}, {"i": 5, "label": "B", "w": 1.03}, {"i": 6, "label": "F♯", "w": 1.96}, {"i": 7, "label": "C♯", "w": 1.96}, {"i": 8, "label": "G♯", "w": 1.96}, {"i": 9, "label": "D♯", "w": 1.96}, {"i": 10, "label": "A♯", "w": 1.96}, {"i": 11, "label": "E♯", "w": 1.96}, {"i": 12, "label": "B♯", "w": 1.96}], "ports": [-1, 0, 1, 2, 3, 4, 5], "numerals": {"-1": {"major": -1.8583333333333334, "minor": 1.5416666666666665}, "0": {"major": -1.7, "minor": 1.7}, "1": {"major": -1.5416666666666665, "minor": 1.8583333333333334}, "2": {"major": -1.3833333333333333, "minor": 2.0166666666666666}, "3": {"major": -1.225, "minor": 2.175}, "4": {"major": -1.0666666666666667, "minor": 2.333333333333333}, "5": {"major": -0.9083333333333333, "minor": 2.4916666666666667}}, "rails": {"major": {"nashville": ["4", "1", "5", "2m", "6m", "3m", "7°"], "roman": ["IV", "I", "V", "ii", "vi", "iii", "vii°"]}, "minor": {"nashville": ["♭6", "♭3", "♭7", "4m", "1m", "5m", "2°"], "roman": ["VI", "III", "VII", "iv", "i", "v", "ii°"]}}, "track": {"main": [[7.5, 2.9074999999999998], [7.375, 2.8877083333333333], [7.25, 2.867916666666667], [7.125, 2.848125], [7.0, 2.828333333333333], [6.875, 2.8085416666666667], [6.75, 2.7887500000000003], [6.625, 2.7689583333333334], [6.5, 2.7491666666666665], [6.375, 2.729375], [6.25, 2.7095833333333332], [6.125, 2.689791666666667], [6.0, 2.67], [5.875, 2.6502083333333335], [5.75, 2.6304166666666666], [5.625, 2.610625], [5.5, 2.5908333333333333], [5.375, 2.571041666666667], [5.25, 2.55125], [5.125, 2.5314583333333336], [5.0, 2.5116666666666667], [4.875, 2.4918750000000003], [4.75, 2.4720833333333334], [4.625, 2.4522916666666665], [4.5, 2.4325], [4.375, 2.4127083333333337], [4.25, 2.392916666666667], [4.125, 2.373125], [4.0, 2.3533333333333335], [3.875, 2.3335416666666666], [3.75, 2.31375], [3.625, 2.2939583333333333], [3.5, 2.274166666666667], [3.375, 2.254375], [3.25, 2.2345833333333336], [3.125, 2.2147916666666667], [3.0, 2.1950000000000003], [2.875, 2.1752083333333334], [2.75, 2.1554166666666665], [2.625, 2.135625], [2.5, 2.1158333333333337], [2.375, 2.096041666666667], [2.25, 2.07625], [2.125, 2.0564583333333335], [2.0, 2.0366666666666666], [1.875, 2.016875], [1.75, 1.9970833333333335], [1.625, 1.977291666666667], [1.5, 1.9575], [1.375, 1.9377083333333334], [1.25, 1.9179166666666667], [1.125, 1.898125], [1.0, 1.8783333333333334], [0.875, 1.8585416666666668], [0.75, 1.83875], [0.625, 1.8189583333333335], [0.5, 1.7991666666666668], [0.375, 1.7793750000000002], [0.25, 1.7595833333333335], [0.125, 1.7397916666666668], [0.0, 1.7200000000000002], [-0.125, 1.7002083333333335], [-0.25, 1.680416666666667], [-0.375, 1.6606250000000002], [-0.5, 1.6408333333333336], [-0.625, 1.6210416666666667], [-0.75, 1.60125], [-0.875, 1.5814583333333334], [-1.0, 1.5616666666666668], [-1.125, 1.541875], [-1.25, 1.5220833333333335], [-1.375, 1.5022916666666668], [-1.5, 1.4825000000000002], [-1.625, 1.4627083333333335], [-1.75, 1.4429166666666668], [-1.875, 1.4231250000000002], [-2.0, 1.4033333333333335], [-2.125, 1.383541666666667], [-2.25, 1.3637500000000002], [-2.375, 1.3439583333333336], [-2.5, 1.324166666666667], [-2.625, 1.304375], [-2.75, 1.2845833333333334], [-2.875, 1.264791666666667], [-3.0, 1.245], [-3.125, 1.2252083333333337], [-3.25, 1.2054166666666668], [-3.375, 1.1856250000000002], [-3.5, 1.1658333333333335], [-3.625, 1.1460416666666668], [-3.75, 1.1262500000000002], [-3.875, 1.1064583333333333], [-4.0, 1.086666666666667], [-4.125, 1.066875], [-4.25, 1.0470833333333336], [-4.375, 1.0272916666666667], [-4.5, 1.0075000000000003], [-4.625, 0.9877083333333335], [-4.75, 0.9679166666666669], [-4.875, 0.9481250000000001], [-5.0, 0.9283333333333336], [-5.125, 0.9085416666666668], [-5.25, 0.8887500000000003], [-5.375, 0.8689583333333335], [-5.5, 0.849166666666667], [-5.625, 0.8293750000000002], [-5.75, 0.8095833333333334], [-5.875, 0.7897916666666669], [-6.0, 0.7700000000000002], [-6.125, 0.7502083333333336], [-6.25, 0.7304166666666669], [-6.375, 0.7106250000000001], [-6.5, 0.6908333333333336]]}, "trackW": 0.8, "ball": {"s": 0.5, "z": 1.7991666666666668, "r": 0.5}};
 const $ = id => document.getElementById(id);
 const L = G.lead, BSTOP = G.mmPerStop, RB = G.radius.band, RS = G.radius.sleeve, RI = G.radius.bore;
 const SSTOP = 2 * Math.PI * RS / 12;
@@ -101,9 +102,11 @@ const ease = u => 1 - (1 - u) ** 3;
 const inout = u => u < .5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2;
 const names = new Map(G.names.map(n => [n.i, n.label]));
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-const st = { v: 5, style: 'nashville', cam: 1.5 };
-const keyOf = v => v - 8;
-let pose = { a: -3, z: -3 * L / 12 }, aim = { ...pose }, anim = null, bandTex, sleeveTex, noteTimer;
+const st = { a: -3, style: 'nashville' };
+const CAM = 1.5, CLOSE = .1;
+let pose = { a: -3, z: -3 * L / 12 }, anim = null, bandTex, sleeveTex, noteTimer, shownKey = null;
+const clamp = a => Math.min(G.hi, Math.max(G.lo, a));
+const setA = a => { pose.a = clamp(a); pose.z = L * pose.a / 12; st.a = pose.a; };
 
 function rand(seed) { return () => (seed = seed * 16807 % 2147483647) / 2147483647; }
 function brush(x, w, h, white, alpha, seed) {
@@ -209,7 +212,7 @@ function draw3d() {
   const dh = (BB - BT) * CT * S, tw = bandTex.width, th = bandTex.height;
   columns(RB, (x, phi) => {
     const cp = Math.cos(phi), sw = Math.max(1, TEX * step / (S * cp));
-    let u = mod(pose.a + st.cam + phi * 6 / Math.PI, 12) * BSTOP * TEX;
+    let u = mod(pose.a + CAM + phi * 6 / Math.PI, 12) * BSTOP * TEX;
     if (u + sw > tw) u = tw - sw;
     const y0 = yt + RB * cp * SNT * S;
     ctx.drawImage(bandTex, u, 0, sw, th, x, y0, step + .6, dh);
@@ -220,7 +223,7 @@ function draw3d() {
   const ys = cy + (ST + pose.z) * CT * S, sdh = (SB - ST) * CT * S, sw0 = sleeveTex.width, sh = sleeveTex.height;
   columns(RS, (x, phi) => {
     const cp = Math.cos(phi), sw = Math.max(1, TEX * step / (S * cp));
-    let u = mod(st.cam + phi * 6 / Math.PI, 12) * SSTOP * TEX;
+    let u = mod(CAM + phi * 6 / Math.PI, 12) * SSTOP * TEX;
     if (u + sw > sw0) u = sw0 - sw;
     lctx.drawImage(sleeveTex, u, 0, sw, sh, x, ys + RS * cp * SNT * S, step + .6, sdh);
   });
@@ -271,24 +274,30 @@ function drawFlat() {
 }
 
 function readout() {
-  const t = keyOf(st.v), k = G.keys[t], shown = G.ports.map(r => names.get(t + r));
-  $('key').textContent = `${k.major} major`;
-  $('rel').textContent = `${k.minor} minor`;
-  $('sig').textContent = k.accidentals.length ? `${k.signature}: ${k.accidentals.join(' ')}` : k.signature;
-  cv.setAttribute('aria-label', `Ring set to ${k.major} major and ${k.minor} minor. The portholes show ${shown.join(', ')}.`);
+  const t = Math.round(pose.a), close = Math.abs(pose.a - t) < CLOSE, now = `${t}${close}${st.style}`;
+  if (now === shownKey) return;
+  shownKey = now;
+  const k = G.keys[t], shown = G.ports.map(r => names.get(t + r));
+  const near = pose.a > t ? t + 1 : t - 1;
+  $('key').textContent = close ? `${k.major} major` : `Between ${k.major} and ${G.keys[clamp(near)].major}`;
+  $('rel').textContent = close ? `${k.minor} minor` : 'Spin until the names sit in the portholes';
+  $('sig').textContent = !close ? '' : k.accidentals.length ? `${k.signature}: ${k.accidentals.join(' ')}` : k.signature;
+  cv.setAttribute('aria-label', close ? `Ring set to ${k.major} major and ${k.minor} minor. The portholes show ${shown.join(', ')}.` : 'Ring between two keys; the portholes are blank.');
   let h = `<div class="cell lab"><span>major</span><b>&nbsp;</b><span>minor</span></div>`;
   G.ports.forEach((r, j) => {
     h += `<div class="cell"><span class="${r === 0 ? 'one' : ''}">${G.rails.major[st.style][j]}</span><b>${shown[j]}</b><span class="${r === 3 ? 'one' : ''}">${G.rails.minor[st.style][j]}</span></div>`;
   });
   $('win').innerHTML = h;
+  $('win').style.opacity = close ? 1 : .35;
+  $('flat').disabled = close && t === G.lo;
+  $('sharp').disabled = close && t === G.hi;
 }
 
-function render() { draw3d(); drawFlat(); }
+function render() { draw3d(); drawFlat(); readout(); }
 
 function frame(now) {
-  const u = Math.min(1, (now - anim.t0) / anim.dur), e = inout(u);
-  pose.a = anim.from.a + (aim.a - anim.from.a) * e;
-  pose.z = anim.from.z + (aim.z - anim.from.z) * (anim.jump ? ease(e) : e);
+  const u = Math.min(1, (now - anim.t0) / anim.dur);
+  setA(anim.from + (anim.to - anim.from) * inout(u));
   render();
   anim = u < 1 ? (requestAnimationFrame(frame), anim) : null;
 }
@@ -296,20 +305,22 @@ function frame(now) {
 function note(text) {
   clearTimeout(noteTimer);
   $('note').textContent = text;
-  if (text) noteTimer = setTimeout(() => { $('note').textContent = ''; }, 9000);
+  if (text) noteTimer = setTimeout(() => { $('note').textContent = ''; }, 7000);
 }
 
-function click(dir) {
-  const v0 = st.v, jump = dir > 0 ? v0 === 15 : v0 === 1;
-  st.v = dir > 0 ? (v0 === 15 ? 4 : v0 + 1) : (v0 === 1 ? 12 : v0 - 1);
-  aim = { a: aim.a + dir, z: L * keyOf(st.v) / 12 };
-  if (jump) note(dir > 0
-    ? 'Past C♯ (7 sharps) the sleeve drops back a thread. G♯ major would need 8 sharps, so the same key comes up spelled as A♭ major, 4 flats.'
-    : 'Past C♭ (7 flats) the sleeve climbs a thread. F♭ major would need 8 flats, so the same key comes up spelled as E major, 4 sharps.');
-  readout();
-  if (reduce.matches) { pose = { ...aim }; anim = null; render(); return; }
+function stepKey(dir) {
+  const base = anim ? anim.to : pose.a;   // a press during a move steps on from where it is heading
+  const t = Math.round(base), close = Math.abs(base - t) < .02;
+  const to = close ? t + dir : dir > 0 ? Math.ceil(base) : Math.floor(base);
+  if (to > G.hi || to < G.lo) {
+    note(dir > 0 ? 'That is the end of the groove: C♯ major, 7 sharps. Nothing sharper has a key signature.'
+                 : 'That is the end of the groove: C♭ major, 7 flats. Nothing flatter has a key signature.');
+    return;
+  }
+  note('');
+  if (reduce.matches || !bandTex) { anim = null; setA(to); render(); return; }
   const fresh = !anim;
-  anim = { t0: performance.now(), dur: jump ? 620 : 300, from: { ...pose }, jump };
+  anim = { t0: performance.now(), dur: 320, from: pose.a, to };
   if (fresh) requestAnimationFrame(frame);
 }
 
@@ -317,39 +328,41 @@ function setStyle(style) {
   st.style = style;
   $('nashville').setAttribute('aria-pressed', style === 'nashville');
   $('roman').setAttribute('aria-pressed', style === 'roman');
-  sleeveTex = makeSleeve(); readout(); render();
+  shownKey = null;
+  if (bandTex) { sleeveTex = makeSleeve(); render(); } else readout();
 }
 
 function start(saved) {
-  if (saved && saved.v >= 1 && saved.v <= 15) st.v = saved.v | 0;
+  if (saved && Number.isFinite(saved.a)) st.a = saved.a;
   if (saved && (saved.style === 'roman' || saved.style === 'nashville')) st.style = saved.style;
-  if (saved && Number.isFinite(saved.cam)) st.cam = saved.cam;
-  pose = { a: keyOf(st.v), z: L * keyOf(st.v) / 12 }; aim = { ...pose };
+  setA(st.a);
+  readout();
   const fonts = ['600 40px "Barlow Semi Condensed"', '700 40px "Barlow Semi Condensed"', '400 40px "Noto Music"'].map(f => document.fonts.load(f, 'C♯B♭'));
   Promise.race([Promise.allSettled(fonts), new Promise(r => setTimeout(r, 2500))]).then(() => {
-    bandTex = makeBand(); setStyle(st.style); size(); render();
+    bandTex = makeBand(); sleeveTex = makeSleeve(); setStyle(st.style); size(); render();
     const ro = new ResizeObserver(() => { size(); render(); }); ro.observe(cv);
   });
-  readout();
-  $('flat').addEventListener('click', () => click(-1));
-  $('sharp').addEventListener('click', () => click(1));
+  $('flat').addEventListener('click', () => stepKey(-1));
+  $('sharp').addEventListener('click', () => stepKey(1));
   $('nashville').addEventListener('click', () => setStyle('nashville'));
   $('roman').addEventListener('click', () => setStyle('roman'));
   addEventListener('keydown', e => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
-    if (e.key === 'ArrowRight') { e.preventDefault(); click(1); }
-    if (e.key === 'ArrowLeft') { e.preventDefault(); click(-1); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); stepKey(1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); stepKey(-1); }
   });
   let drag = null;
-  cv.addEventListener('pointerdown', e => { drag = e.clientX; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointerdown', e => { drag = e.clientX; anim = null; cv.setPointerCapture(e.pointerId); });
   cv.addEventListener('pointermove', e => {
     if (drag === null || !bandTex) return;
-    const dpr = cv.width / cv.clientWidth;
-    st.cam -= (e.clientX - drag) * dpr / (RS * S) * 6 / Math.PI; drag = e.clientX; render();
+    const dpr = cv.width / cv.clientWidth, was = pose.a;
+    setA(pose.a - (e.clientX - drag) * dpr / (RB * S) * 6 / Math.PI);
+    drag = e.clientX;
+    if (pose.a !== was) { note(''); render(); }
+    else note(pose.a >= G.hi ? 'The groove stops here: C♯ major, 7 sharps.' : 'The groove stops here: C♭ major, 7 flats.');
   });
   cv.addEventListener('pointerup', () => { drag = null; });
-  cv.addEventListener('dblclick', () => { st.cam = 1.5; render(); });
-  window.claude?.hot?.snapshot?.(() => ({ v: st.v, style: st.style, cam: st.cam }));
+  window.claude?.hot?.snapshot?.(() => ({ a: st.a, style: st.style }));
 }
 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});

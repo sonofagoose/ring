@@ -1,29 +1,33 @@
 #!/usr/bin/env python3
 """The spiral-of-fifths ring: checks its geometry and its mechanism.
 
-    python3 spiral.py           run every check and print the size tables
-    python3 spiral.py --json    print the geometry that sketch.html draws
+    python3 spiral.py           run every check and print the tables
+    python3 spiral.py --json    print the geometry that sketch.html draws (the free-spin ring)
     python3 spiral.py --sketch  rebuild sketch.html from sketch_src.html with that geometry
 
-The band carries one spiral of 21 note names, F♭ to B♯. Name i on the line of fifths
-(C = 0, G = 1, F = -1, ...) sits at angle 30·i degrees and LEAD·i/12 mm along the finger.
-Twelve names make one turn, so enharmonic twins (F♯ = 6, G♭ = -6) share an angle, one
-turn apart. The sleeve is a nut on that spiral: one click turns it 30° and moves it
-LEAD/12 along the finger, so its seven portholes always sit over the seven names of one key.
+The band carries one spiral of note names on the line of fifths: name i (C = 0, G = 1,
+F = -1, ...) sits at angle 30·i degrees and LEAD·i/12 mm along the finger. Twelve names make
+one turn, so enharmonic twins (F♯ = 6, G♭ = -6) share an angle, one turn apart. The sleeve
+is a nut on that spiral: turning it 30° moves it LEAD/12 along the finger, so its seven
+portholes always sit over the seven names of one key.
 
-What makes it a nut is a follower riding a track. Two places for the track are checked:
-  hidden  (the design): a spring-loaded ball in the band, the track cut inside the sleeve,
-          the way a dive watch hides its bezel click;
-  on band (fallback):   the track cut into the band, a spring tongue on the sleeve.
-The track has 15 click positions and two one-way connectors, so the sleeve spins forever:
-past C♯ (7 sharps) it drops to A♭, past C♭ (7 flats) it climbs to E.
+What makes the sleeve a nut is one pin riding one groove: the pin is pressed into the band
+between two names, the groove is cut inside the sleeve, and neither ever shows. Three groove
+shapes are checked:
+  free spin   a plain helix with a stop at each end: all 15 key signatures, C♭ to C♯;
+              no clicks, no spring; about 1.2 turns from end to end
+  endless 12  a closed loop, one turn up the helix and a ramp back down one thread, so it
+              spins forever through the 12 keys D♭ to F♯; still no spring
+  clicks      15 click positions and two one-way shortcuts, so it spins forever through all
+              15 keys; the pin must be a spring-loaded ball (a click-pen mechanism)
 
-Units: angles in "stops" (1 stop = 30°), lengths in mm. "Sleeve frame" means coordinates
-that move with the sleeve; for key t the sleeve sits at angle t and LEAD·t/12 along the band.
+Units: angles in "stops" (1 stop = 30°), lengths in mm. "Sleeve frame" means coordinates that
+move with the sleeve; in key t the sleeve sits at angle t and LEAD·t/12 along the band.
 """
 import json
 import math
 import sys
+from dataclasses import dataclass
 
 from ring_math import bore, name, pitch, window
 
@@ -37,27 +41,18 @@ PORT_SIDE = 0.45     # porthole opening beyond the widest name, left and right
 COVER = 0.15         # least metal between a hidden name and a porthole or a sleeve edge
 NUM_CAP = 1.1        # numerals on the sleeve
 NUM_GAP = 0.25       # porthole edge to numeral
-SHOW_MIN = 0.25      # least metal between a porthole's edge and any track or pocket
-EDGE_MIN = 0.3       # least metal between a track or pocket and the sleeve's edge
+SHOW_MIN = 0.25      # least metal between a porthole's edge and the groove or the pin
+EDGE_MIN = 0.3       # least metal between the groove or the pin and the sleeve's edge
+TRACK_W = 0.8        # width of the groove inside the sleeve
+PIN_R = 0.5          # radius of the pin (or the ball's pocket) in the band
 BAND_WALL = 1.2
 SLEEVE_WALL = 0.9
 RUN_GAP = 0.05       # radial running clearance
 DENSITY = {"316L steel": 8.0, "titanium": 4.43}  # g/cm³
 
-# hidden track: ball in the band between two names, track inside the sleeve
-BALL_AT = 2.5        # band angle of the ball, in stops: 75°, halfway between D and A
-TRACK_SHIFT = -1.72  # track runs this far above the porthole row, inside the sleeve
-TRACK_W = 0.8        # width of the track inside the sleeve
-POCKET_R = 0.5       # radius of the ball's pocket in the band
-
-# fallback: track cut into the band, follower on a spring tongue in the sleeve
-BAND_TRACK_SHIFT = -2 * LEAD + 0.2  # about two turns before the names
-BAND_TRACK_W = 0.7
-
-KEYS = range(-7, 8)        # C♭ major (7 flats) to C♯ major (7 sharps)
-NAMES = range(-8, 13)      # F♭ (IV of C♭) to B♯ (vii° of C♯)
 PORTS = range(-1, 6)       # window cells relative to the tonic: IV I V ii vi iii vii°
 SIZES = range(7, 14)
+ALL_KEYS = range(-7, 8)    # C♭ major (7 flats) to C♯ major (7 sharps)
 
 # Degree of a cell from its distance in fifths to the home cell.
 FIFTHS_TO_DEGREE = {-6: "♭5", -5: "♭2", -4: "♭6", -3: "♭3", -2: "♭7", -1: "4",
@@ -70,7 +65,7 @@ def name_width(i, cap=CAP):
     return GLYPH * cap * len(name(i)) + 0.1
 
 
-PORT_W = max(name_width(i) for i in NAMES) + 2 * PORT_SIDE
+PORT_W = max(name_width(i) for i in range(-8, 13)) + 2 * PORT_SIDE
 PORT_H = CAP + 2 * PORT_PAD
 
 
@@ -96,7 +91,11 @@ def steps(a, b, n):
     return [a + (b - a) * k / n for k in range(n + 1)]
 
 
-# ---- numerals ------------------------------------------------------------------------
+def ease(u):
+    return 1 - (1 - u) ** 3
+
+
+# ---- numerals (the same on every version) ------------------------------------------------
 def numeral(r, home, style):
     """Label for window cell r when the cell `home` is called 1."""
     degree = FIFTHS_TO_DEGREE[r - home]
@@ -119,9 +118,8 @@ def check_numerals():
     assert RAILS["minor"]["nashville"] == ["♭6", "♭3", "♭7", "4m", "1m", "5m", "2°"]
     assert RAILS["major"]["roman"] == ["IV", "I", "V", "ii", "vi", "iii", "vii°"]
     assert RAILS["minor"]["roman"] == ["VI", "III", "VII", "iv", "i", "v", "ii°"]
-    # Cross-check against the real scales in every key: each label's number is that note's degree.
     semitones = {"1": 0, "2": 2, "3": 4, "4": 5, "5": 7, "6": 9, "7": 11}
-    for t in KEYS:
+    for t in ALL_KEYS:  # each label's number really is that note's degree, in every key
         for home, scale in ((0, [0, 2, 4, 5, 7, 9, 11]), (3, [0, 2, 3, 5, 7, 8, 10])):
             tonic = pitch(name(t + home))
             for r in PORTS:
@@ -135,36 +133,48 @@ def check_numerals():
             print(f"  {home:<5} {style:<9}  " + "  ".join(f"{x:>4}" for x in RAILS[home][style]))
 
 
-# ---- theory on the spiral ------------------------------------------------------------
-def check_spiral():
-    for t in KEYS:
-        shown = [name(t + r) for r in PORTS]
-        assert shown == window(t)
-        assert sum(len(n) - 1 for n in shown) == abs(t)
-    by_angle = {}
-    for i in NAMES:
-        by_angle.setdefault(i % 12, []).append(i)
-    for idx in by_angle.values():
-        assert len({pitch(name(i)) for i in idx}) == 1, "names sharing an angle must sound the same"
-        assert all(b - a == 12 for a, b in zip(idx, idx[1:])), "twins sit exactly one turn apart"
-    twins = [" / ".join(name(i) for i in idx) for idx in by_angle.values() if len(idx) > 1]
-    print(f"spiral: {len(NAMES)} names over {(max(NAMES) - min(NAMES)) * 30}° "
-          f"({(max(NAMES) - min(NAMES)) / 12:.2f} turns); twins one turn apart: {', '.join(twins)}")
-    print("spiral: all 15 keys show exactly their seven names; the accidentals showing = the key signature")
+# ---- one version of the ring ----------------------------------------------------------
+@dataclass(frozen=True)
+class Variant:
+    title: str
+    keys: range
+    shape: str           # "ends", "loop" or "gates"
+    spring: bool         # does the pin have to be a spring-loaded ball?
+
+    @property
+    def names(self):
+        return range(min(self.keys) - 1, max(self.keys) + 6)
+
+    def click(self, t, direction):
+        """Key after one step sharpward (+1) or flatward (-1); None at a stop."""
+        lo, hi = min(self.keys), max(self.keys)
+        if self.shape == "ends":
+            n = t + direction
+            return n if lo <= n <= hi else None
+        if self.shape == "loop":       # one ramp joins the sharpest key to the flattest
+            return lo if t == hi and direction > 0 else hi if t == lo and direction < 0 else t + direction
+        if direction > 0:              # gates: past C♯ drop to A♭, past C♭ climb to E
+            return -4 if t == 7 else t + 1
+        return 4 if t == -7 else t - 1
 
 
-# ---- the sleeve ----------------------------------------------------------------------
+FREE_SPIN = Variant("free spin", range(-7, 8), "ends", spring=False)
+ENDLESS_12 = Variant("endless 12", range(-5, 7), "loop", spring=False)
+CLICKS = Variant("clicks", range(-7, 8), "gates", spring=True)
+VARIANTS = (FREE_SPIN, ENDLESS_12, CLICKS)
+
+
 def numeral_centres():
     """Sleeve-frame heights of the numerals: major rail above each porthole, minor below."""
     up = PORT_H / 2 + NUM_GAP + NUM_CAP / 2
     return {r: (LEAD * r / 12 - up, LEAD * r / 12 + up) for r in PORTS}
 
 
-def sleeve_extent():
+def cover_extent(v):
     """Straight sleeve edges that hide every name not in the window, in every key."""
     top, bottom = math.inf, -math.inf
-    for t in KEYS:
-        for i in NAMES:
+    for t in v.keys:
+        for i in v.names:
             r = i - t
             if r not in PORTS:
                 z = LEAD * r / 12
@@ -174,150 +184,141 @@ def sleeve_extent():
     return top, bottom
 
 
-SLEEVE_TOP, SLEEVE_BOTTOM = sleeve_extent()
-TRAVEL = LEAD * (max(KEYS) - min(KEYS)) / 12
-BAND_TOP = SLEEVE_TOP + LEAD * min(KEYS) / 12
-BAND_BOTTOM = SLEEVE_BOTTOM + LEAD * max(KEYS) / 12
+def groove(v, pin_at, shift, n=8):
+    """The groove inside the sleeve, in sleeve frame: where the band's pin travels."""
+    zb = shift + LEAD * pin_at / 12
+    lo, hi = min(v.keys), max(v.keys)
+    paths = {"main": [(pin_at - t, zb - LEAD * t / 12) for t in steps(lo, hi, (hi - lo) * n)]}
+    if v.shape in ("loop", "gates"):   # past the sharpest key: one more stop, back down 11/12 of a turn
+        drop_to = lo if v.shape == "loop" else -4
+        paths["drop"] = [(pin_at - hi - u, zb - LEAD * (hi + (drop_to - hi) * ease(u)) / 12) for u in steps(0, 1, n * 3)]
+    if v.shape == "gates":             # past the flattest key: one stop back, up 11/12 of a turn to E
+        paths["climb"] = [(pin_at - lo + u, zb - LEAD * (lo + (4 - lo) * ease(u)) / 12) for u in steps(0, 1, n * 3)]
+    return paths
 
 
-def check_sleeve():
+def porthole_gap(paths, sizes):
+    half = max(TRACK_W / 2, PIN_R)  # the groove, and the pin passing under it
+    worst = math.inf
+    for size in sizes:
+        stop = mm_per_stop(size)
+        for s, z in (p for path in paths.values() for p in path):
+            for r in PORTS:
+                worst = min(worst, rect_gap(wrap(s - r) * stop, z - LEAD * r / 12,
+                                            (half, half), (PORT_W / 2, PORT_H / 2)))
+    return worst
+
+
+def layout(v):
+    """Pick the pin's angle and the groove's height that keep the ring narrowest."""
+    top, bottom = cover_extent(v)
+    half = max(TRACK_W / 2, PIN_R)
+    best = None
+    for pin_at in [k + 0.5 for k in range(12)]:          # always between two names
+        for sign in (-1, 1):
+            for k in range(30):
+                shift = sign * (1.6 + 0.04 * k)
+                paths = groove(v, pin_at, shift, n=4)
+                if porthole_gap(paths, [min(SIZES)]) < SHOW_MIN:
+                    continue
+                zs = [z for path in paths.values() for _, z in path]
+                t2, b2 = min(top, min(zs) - half - EDGE_MIN), max(bottom, max(zs) + half + EDGE_MIN)
+                if best is None or b2 - t2 < best[0] - 1e-9:
+                    best = (b2 - t2, pin_at, shift, t2, b2)
+                break                                    # the smallest shift that clears is best
+    width, pin_at, shift, top, bottom = best
+    travel = LEAD * (max(v.keys) - min(v.keys)) / 12
+    return {"pin_at": pin_at, "shift": shift, "sleeve": (top, bottom),
+            "band": (top + LEAD * min(v.keys) / 12, bottom + LEAD * max(v.keys) / 12), "travel": travel}
+
+
+def check_variant(v):
+    lo, hi = min(v.keys), max(v.keys)
+    # every key: its seven names show, spelled right, with its key signature
+    for t in v.keys:
+        shown = [name(t + r) for r in PORTS]
+        assert shown == window(t) and sum(len(n) - 1 for n in shown) == abs(t)
+    by_angle = {}
+    for i in v.names:
+        by_angle.setdefault(i % 12, []).append(i)
+    for idx in by_angle.values():
+        assert len({pitch(name(i)) for i in idx}) == 1, "names sharing an angle must sound the same"
+        assert all(b - a == 12 for a, b in zip(idx, idx[1:])), "twins sit exactly one turn apart"
+    # every step is a fifth; every key can be reached
+    reach, frontier = {0}, [0]
+    while frontier:
+        t = frontier.pop()
+        for d in (1, -1):
+            n = v.click(t, d)
+            if n is not None:
+                assert (pitch(name(n)) - pitch(name(t))) % 12 == (7 if d > 0 else 5)
+                if n not in reach:
+                    reach.add(n)
+                    frontier.append(n)
+    assert reach == set(v.keys)
+    if v.shape != "ends":
+        assert len({(t + 1) % 12 for t in v.keys}) == 12, "an endless version must cover all 12 angles"
+    # the sleeve hides every other name, in every key and every size
+    g = layout(v)
+    top, bottom = g["sleeve"]
     worst = math.inf
     for size in SIZES:
         stop = mm_per_stop(size)
         assert stop - PORT_W >= 1.0, f"size {size}: bridge between portholes too thin"
-        for t in KEYS:
-            for i in NAMES:
+        for t in v.keys:
+            for i in v.names:
                 r = i - t
                 if r in PORTS:
                     continue
-                for p in PORTS:  # a hidden name must never peek through a porthole
+                z = LEAD * r / 12
+                assert top + COVER - 1e-9 <= z - CAP / 2 and z + CAP / 2 <= bottom - COVER + 1e-9
+                for p in PORTS:
                     worst = min(worst, rect_gap(wrap(r - p) * stop, LEAD * (r - p) / 12,
                                                 (name_width(i) / 2, CAP / 2), (PORT_W / 2, PORT_H / 2)))
     assert worst >= COVER - 1e-9, worst
-    print(f"sleeve: hides all 14 non-key names in every key; nearest hidden name is {worst:.2f} mm "
-          f"from a porthole edge")
-    print(f"sleeve: {SLEEVE_BOTTOM - SLEEVE_TOP:.2f} mm wide, portholes {PORT_W:.2f} × {PORT_H:.2f} mm; "
-          f"it walks {TRAVEL:.2f} mm along the finger from 7♭ to 7♯")
+    # the pin sits between two names and the groove stays hidden
+    paths = groove(v, g["pin_at"], g["shift"])
+    shows = porthole_gap(paths, SIZES)
+    assert shows >= SHOW_MIN, shows
+    half = max(TRACK_W / 2, PIN_R)
+    assert all(top + EDGE_MIN - 1e-9 <= z - half and z + half <= bottom - EDGE_MIN + 1e-9
+               for path in paths.values() for _, z in path)
+    pin_z = g["shift"] + LEAD * g["pin_at"] / 12
+    pin_clear = min(rect_gap(wrap(g["pin_at"] - i) * mm_per_stop(size), pin_z - LEAD * i / 12,
+                             (PIN_R, PIN_R), (name_width(i) / 2, CAP / 2)) for size in SIZES for i in v.names)
+    assert pin_clear >= COVER, pin_clear
+    width = g["band"][1] - g["band"][0]
+    turns = (hi - lo) / 12
+    motion = {"ends": f"{turns:.2f} turns end to end, a stop at each end",
+              "loop": "spins forever; past the sharpest key it rides a ramp back down one thread",
+              "gates": "spins forever; one-way shortcuts past C♯ and C♭"}[v.shape]
+    print(f"{v.title:<11} {name(lo)} to {name(hi)} ({len(v.keys)} keys), ring {width:.2f} mm wide, "
+          f"{'spring-loaded ball' if v.spring else 'plain pin'}; {motion}")
+    print(f"{'':<11} every name hidden ({worst:.2f} mm to the nearest porthole edge), pin {pin_clear:.2f} mm "
+          f"from the nearest name, groove {shows:.2f} mm from the nearest porthole")
+    return g
 
 
-# ---- the mechanism ---------------------------------------------------------------------
-def click(v, direction):
-    """Click position v (1..15, key = v - 8) after one click; +1 is sharpward."""
-    if direction > 0:
-        return 4 if v == 15 else v + 1     # past C♯ it drops to A♭
-    return 12 if v == 1 else v - 1         # past C♭ it climbs to E
-
-
-def check_endless():
-    def tour(direction):
-        v, seen = 8, []
-        for _ in range(12):
-            v = click(v, direction)
-            seen.append(v - 8)
-        assert v == 8, "twelve clicks bring you back to C"
-        return seen
-    up, down = tour(+1), tour(-1)
-    for a, b in zip([0] + up, up):
-        assert (pitch(name(b)) - pitch(name(a))) % 12 == 7, "every sharpward click is up a fifth"
-    for a, b in zip([0] + down, down):
-        assert (pitch(name(a)) - pitch(name(b))) % 12 == 7, "every flatward click is down a fifth"
-    assert set(up) | set(down) == set(KEYS), "all 15 key signatures are reachable"
-    assert click(4, -1) == 3 and click(12, +1) == 13, "the connectors are one-way"
-    print("endless: sharpward  C → " + " → ".join(name(t) for t in up))
-    print("endless: flatward   C → " + " → ".join(name(t) for t in down))
-    print("endless: all 15 key signatures reachable; it spins forever both ways")
-
-
-def ease(u):
-    return 1 - (1 - u) ** 3
-
-
-def ball():
-    """Band-frame position of the spring-loaded ball."""
-    return BALL_AT, TRACK_SHIFT + LEAD * BALL_AT / 12
-
-
-def hidden_track(n=24):
-    """The track inside the sleeve, in sleeve frame: where the band's ball travels."""
-    zb = ball()[1]
-    main = [(BALL_AT - t, zb - LEAD * t / 12) for t in steps(-7, 7, 14 * n)]
-    # past C♯ the sleeve turns one more stop and drops to A♭; past C♭ it turns one more and climbs to E
-    drop = [(BALL_AT - 7 - u, zb - LEAD * 7 / 12 + LEAD * 11 / 12 * ease(u)) for u in steps(0, 1, n)]
-    climb = [(BALL_AT + 7 + u, zb + LEAD * 7 / 12 - LEAD * 11 / 12 * ease(u)) for u in steps(0, 1, n)]
-    return {"main": main, "drop": drop, "climb": climb}
-
-
-def check_hidden_track():
-    bs, bz = ball()
-    worst_name = math.inf
-    for size in SIZES:  # the pocket sits between two names, clear of both
-        stop = mm_per_stop(size)
-        for i in NAMES:
-            worst_name = min(worst_name, rect_gap(wrap(bs - i) * stop, bz - LEAD * i / 12,
-                                                  (POCKET_R, POCKET_R), (name_width(i) / 2, CAP / 2)))
-    assert worst_name >= COVER, worst_name
-    paths = hidden_track()
-    half = max(TRACK_W / 2, POCKET_R)  # the track, and the pocket passing under it mid-click
-    worst_port, worst_edge = math.inf, math.inf
-    for size in SIZES:
-        stop = mm_per_stop(size)
-        for s, z in (p for path in paths.values() for p in path):
-            for r in PORTS:
-                worst_port = min(worst_port, rect_gap(wrap(s - r) * stop, z - LEAD * r / 12,
-                                                      (half, half), (PORT_W / 2, PORT_H / 2)))
-            worst_edge = min(worst_edge, z - half - SLEEVE_TOP, SLEEVE_BOTTOM - z - half)
-    assert worst_port >= SHOW_MIN, worst_port
-    assert worst_edge >= EDGE_MIN, worst_edge
-    print(f"hidden track: ball between D and A, {worst_name:.2f} mm clear of the nearest name; "
-          f"the track inside the sleeve stays {worst_port:.2f} mm from every porthole and "
-          f"{worst_edge:.2f} mm from the sleeve edge, so it never shows and the ring gets no wider")
-
-
-def band_track(n=60):
-    """Fallback: the track cut into the band, in band frame."""
-    base = BAND_TRACK_SHIFT
-    main = [(v, LEAD * v / 12 + base) for v in steps(1, 15, 14 * n // 4)]
-    z15, z4 = LEAD * 15 / 12 + base, LEAD * 4 / 12 + base
-    drop = [(15 + u, z15 + (z4 - z15) * ease(u)) for u in steps(0, 1, n)]  # falls fast to pass under F♭
-    z1, z12 = LEAD * 1 / 12 + base, LEAD * 12 / 12 + base
-    climb = [(1 - u, z1 + (z12 - z1) * u) for u in steps(0, 1, n)]
-    return {"main": main, "drop": drop, "climb": climb}
-
-
-def check_band_track():
-    paths = band_track()
-    points = [p for path in paths.values() for p in path]
-    near_names, near_ports = math.inf, math.inf
+def check_reading():
+    """Without clicks, how close to a key must the sleeve sit before the names read?"""
+    print(f"\nreading without clicks (portholes {PORT_W:.2f} mm wide):")
     for size in (min(SIZES), max(SIZES)):
         stop = mm_per_stop(size)
-        for s, z in points:
-            for i in NAMES:
-                near_names = min(near_names, rect_gap(wrap(s - i) * stop, z - LEAD * i / 12,
-                                                      (BAND_TRACK_W / 2,) * 2, (name_width(i) / 2, CAP / 2)))
-            for t in KEYS:
-                for p in PORTS:
-                    near_ports = min(near_ports, rect_gap(wrap(s - t - p) * stop, z - LEAD * (t + p) / 12,
-                                                          (BAND_TRACK_W / 2,) * 2, (PORT_W / 2, PORT_H / 2)))
-    assert near_names >= COVER and near_ports >= SHOW_MIN, (near_names, near_ports)
-    shown = []
-    for t in KEYS:
-        edge = SLEEVE_TOP + LEAD * t / 12
-        shown.append(sum(z - BAND_TRACK_W / 2 < edge for _, z in paths["main"]) / len(paths["main"]))
-    print(f"band track (fallback): clear of names by {near_names:.2f} mm and of portholes by {near_ports:.2f} mm, "
-          f"but past the sleeve edge {shown[7]:.0%} of it shows in C major and {max(shown):.0%} in C♯ major")
+        deg = 30 / stop  # degrees per mm of travel at the band surface
+        wide, narrow = max(name_width(i) for i in range(-8, 13)), min(name_width(i) for i in range(-8, 13))
+        full_wide, full_narrow = (PORT_W - wide) / 2 * deg, (PORT_W - narrow) / 2 * deg
+        first_seen = (PORT_W + wide) / 2 * deg
+        blank = stop / 2 - wide / 2 - PORT_W / 2 > 0
+        print(f"  size {size}: names are whole within ±{full_wide:.1f}° (two letters) to ±{full_narrow:.1f}° "
+              f"(one letter) of each key, start to appear ±{first_seen:.1f}° out; "
+              f"halfway between keys (15°) the portholes are {'blank' if blank else 'not blank'}")
 
 
-# ---- tables -----------------------------------------------------------------------------
-def print_tables():
-    width = BAND_BOTTOM - BAND_TOP
-    print(f"\nring width = {width:.2f} mm with {CAP} mm names. Width grows 5 mm per mm of letter height:")
-    for cap, gap, distance, where in [(1.2, 0.3, 250, "close up"), (1.5, 0.4, 300, "in hand"),
-                                      (1.7, 0.4, 300, "in hand, easy"), (3.0, 0.6, 600, "pocket piece at arm's length")]:
-        arcmin = math.degrees(2 * math.atan(cap / 2 / distance)) * 60
-        estimate = width + 5 * (cap - CAP) + 4 * (gap - ROW_GAP)
-        print(f"  names {cap} mm ({arcmin:.0f}′ at {distance} mm, {where}): about {estimate:.1f} mm wide")
-    print("\n  US size  bore   band OD  sleeve OD  mm per stop  bridge  weight: 316L   titanium")
-    sleeve_w = SLEEVE_BOTTOM - SLEEVE_TOP
+def print_sizes(g):
+    width = g["band"][1] - g["band"][0]
+    sleeve_w = g["sleeve"][1] - g["sleeve"][0]
+    print(f"\nfree spin, ring {width:.2f} mm wide with {CAP} mm names (each extra mm of letter adds about 5 mm):")
+    print("  US size  bore   band OD  sleeve OD  mm per stop  bridge  weight: 316L   titanium")
     for size in SIZES:
         b = bore(size)
         band_od = b + 2 * BAND_WALL
@@ -331,29 +332,29 @@ def print_tables():
 
 
 # ---- geometry for the sketch --------------------------------------------------------
-def geometry(size=9):
+def geometry(v=FREE_SPIN, size=9):
+    g = layout(v)
     keys = {t: {"major": name(t), "minor": name(t + 3),
                 "signature": (f"{abs(t)} {'sharp' if t > 0 else 'flat'}{'s' if abs(t) > 1 else ''}" if t
                               else "no sharps or flats"),
                 # in key-signature order: sharps F♯ C♯ G♯ ..., flats B♭ E♭ A♭ ...
                 "accidentals": [name(t + r) for r in (PORTS if t > 0 else reversed(PORTS))
-                                if len(name(t + r)) > 1]} for t in KEYS}
-    bs, bz = ball()
+                                if len(name(t + r)) > 1]} for t in v.keys}
     b = bore(size)
     band_r = b / 2 + BAND_WALL
-    sleeve_r = band_r + RUN_GAP + SLEEVE_WALL
     return {
+        "variant": v.title, "shape": v.shape, "keys": keys, "lo": min(v.keys), "hi": max(v.keys),
         "size": size, "mmPerStop": mm_per_stop(size), "lead": LEAD, "cap": CAP,
-        "radius": {"bore": b / 2, "band": band_r, "sleeve": sleeve_r},
+        "radius": {"bore": b / 2, "band": band_r, "sleeve": band_r + RUN_GAP + SLEEVE_WALL},
         "port": {"w": PORT_W, "h": PORT_H}, "numCap": NUM_CAP,
-        "sleeve": {"top": SLEEVE_TOP, "bottom": SLEEVE_BOTTOM},
-        "band": {"top": BAND_TOP, "bottom": BAND_BOTTOM},
-        "names": [{"i": i, "label": name(i), "w": name_width(i)} for i in NAMES],
+        "sleeve": {"top": g["sleeve"][0], "bottom": g["sleeve"][1]},
+        "band": {"top": g["band"][0], "bottom": g["band"][1]},
+        "names": [{"i": i, "label": name(i), "w": name_width(i)} for i in v.names],
         "ports": list(PORTS),
         "numerals": {r: {"major": c[0], "minor": c[1]} for r, c in numeral_centres().items()},
         "rails": RAILS,
-        "track": hidden_track(8), "trackW": TRACK_W, "ball": {"s": bs, "z": bz, "r": POCKET_R},
-        "keys": keys,
+        "track": groove(v, g["pin_at"], g["shift"]), "trackW": TRACK_W,
+        "ball": {"s": g["pin_at"], "z": g["shift"] + LEAD * g["pin_at"] / 12, "r": PIN_R},
     }
 
 
@@ -373,10 +374,8 @@ if __name__ == "__main__":
     if "--sketch" in sys.argv:
         build_sketch()
         sys.exit()
-    check_spiral()
     check_numerals()
-    check_sleeve()
-    check_endless()
-    check_hidden_track()
-    check_band_track()
-    print_tables()
+    print()
+    layouts = {v: check_variant(v) for v in VARIANTS}
+    check_reading()
+    print_sizes(layouts[FREE_SPIN])
