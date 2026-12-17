@@ -4,6 +4,7 @@
     python3 spiral.py           run every check and print the tables
     python3 spiral.py --json    print the geometry that sketch.html draws (the free-spin ring)
     python3 spiral.py --sketch  rebuild sketch.html from sketch_src.html with that geometry
+    python3 spiral.py --strips  draw the two flat strips for a size 9 ring (share/flat-strips-size9.svg)
 
 The band carries one spiral of note names on the line of fifths: name i (C = 0, G = 1,
 F = -1, ...) sits at angle 30·i degrees and LEAD·i/12 mm along the finger. Twelve names make
@@ -405,6 +406,79 @@ def geometry(v=FREE_SPIN, size=9):
     }
 
 
+def strips_svg(size=9, v=FREE_SPIN):
+    """A drawing of the two flat strips for one size, outer faces up: band names, sleeve windows and
+    numbers, the screw's groove (on the sleeve's inner face) and bump, and Option A's flare allowance."""
+    g = layout(v)
+    b = bore(size)
+    band_len = math.pi * (b + BAND_WALL)
+    sleeve_len = math.pi * (b + 2 * BAND_WALL + 2 * RUN_GAP + SLEEVE_WALL)
+    band_seam, sleeve_seam = g["pin_at"] + 6, 8.5          # halfway between names, opposite the bump; behind the windows
+    bt, bb = g["band"]
+    st, sb = g["sleeve"]
+    x0, yb, ys = 6, 25, 25 + (bb - bt) + FLARE + 17
+    yg = ys + (sb - st) + 12
+    bx = lambda stop: x0 + (stop - band_seam) % 12 * band_len / 12
+    sx = lambda stop: x0 + (stop - sleeve_seam) % 12 * sleeve_len / 12
+    w, h = x0 + max(band_len, sleeve_len) + 26, yg + (sb - st) + 9
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:.2f} {h:.2f}" width="{w * 14:.0f}" height="{h * 14:.0f}" '
+           'font-family="Barlow Semi Condensed, Arial Narrow, Arial, sans-serif">',
+           f'<rect width="{w:.2f}" height="{h:.2f}" fill="#ffffff"/>',
+           f'<text x="{x0}" y="7" font-size="2.6" font-weight="600" fill="#111">Flat strips, US size {size}, outer faces up (concept, not for cutting)</text>',
+           f'<text x="{x0}" y="11" font-size="1.9" fill="#555">Positions are on each strip\'s centre line. Letters are drawn at finished size:</text>',
+           f'<text x="{x0}" y="13.6" font-size="1.9" fill="#555">narrow them 5 to 6.5% if they are engraved before rolling.</text>']
+    # band strip
+    out.append(f'<text x="{x0}" y="{yb - FLARE - 2.2:.2f}" font-size="2.4" font-weight="600" fill="#111">Band: 1.2 mm sheet, {band_len:.2f} × {bb - bt:.2f} mm (Option B)</text>')
+    for y in (yb - FLARE, yb + bb - bt):
+        out.append(f'<rect x="{x0}" y="{y:.2f}" width="{band_len:.2f}" height="{FLARE}" fill="none" stroke="#888" stroke-width=".15" stroke-dasharray=".8 .5"/>')
+    out.append(f'<text x="{x0 + band_len + 1.5:.2f}" y="{yb - FLARE + .7:.2f}" font-size="1.8" fill="#555">Option A:</text>'
+               f'<text x="{x0 + band_len + 1.5:.2f}" y="{yb - FLARE + 2.7:.2f}" font-size="1.8" fill="#555">+{FLARE} mm each</text>'
+               f'<text x="{x0 + band_len + 1.5:.2f}" y="{yb - FLARE + 4.7:.2f}" font-size="1.8" fill="#555">edge, flared</text>')
+    out.append(f'<rect x="{x0}" y="{yb}" width="{band_len:.2f}" height="{bb - bt:.2f}" fill="#e8ebee" stroke="#222" stroke-width=".2"/>')
+    for i in v.names:
+        out.append(f'<text x="{bx(i):.2f}" y="{yb + LEAD * i / 12 - bt + CAP / 2:.2f}" font-size="{CAP / .7:.2f}" '
+                   f'font-weight="600" text-anchor="middle" fill="#111">{name(i)}</text>')
+    pz = g["shift"] + LEAD * g["pin_at"] / 12
+    out.append(f'<circle cx="{bx(g["pin_at"]):.2f}" cy="{yb + pz - bt:.2f}" r="{PIN_R}" fill="#fff" stroke="#c0392b" stroke-width=".25"/>')
+    out.append(f'<text x="{bx(g["pin_at"]) + 1:.2f}" y="{yb + pz - bt + 2.6:.2f}" font-size="1.8" fill="#c0392b">Option B bump</text>')
+    # sleeve strip
+    out.append(f'<text x="{x0}" y="{ys - 2.2:.2f}" font-size="2.4" font-weight="600" fill="#111">Sleeve: 0.9 mm sheet, {sleeve_len:.2f} × {sb - st:.2f} mm</text>')
+    out.append(f'<rect x="{x0}" y="{ys:.2f}" width="{sleeve_len:.2f}" height="{sb - st:.2f}" fill="#3a3f46" stroke="#222" stroke-width=".2"/>')
+    pw = PORT_W / mm_per_stop(size) * sleeve_len / 12
+    for r in PORTS:
+        cx, cy = sx(r), ys + LEAD * r / 12 - st
+        out.append(f'<rect x="{cx - pw / 2:.2f}" y="{cy - PORT_H / 2:.2f}" width="{pw:.2f}" height="{PORT_H}" rx=".45" fill="#fff" stroke="#111" stroke-width=".12"/>')
+        for rail, home in (("major", 0), ("minor", 3)):
+            zc = numeral_centres()[r][0 if rail == "major" else 1]
+            out.append(f'<text x="{cx:.2f}" y="{ys + zc - st + NUM_CAP / 2:.2f}" font-size="{NUM_CAP / .7:.2f}" font-weight="600" '
+                       f'text-anchor="middle" fill="{"#bfe0ff" if r == home else "#f1f3f5"}">{RAILS[rail]["nashville"][list(PORTS).index(r)]}</text>')
+    # the sleeve's groove side (Option B), drawn as seen through the strip so it lines up with the face above
+    out.append(f'<text x="{x0}" y="{yg - 2.2:.2f}" font-size="2.4" font-weight="600" fill="#111">'
+               f'Sleeve, groove side seen through the strip (Option B): groove {TRACK_W} mm wide</text>')
+    out.append(f'<rect x="{x0}" y="{yg:.2f}" width="{sleeve_len:.2f}" height="{sb - st:.2f}" fill="#e8ebee" stroke="#222" stroke-width=".2"/>')
+    for r in PORTS:
+        cx, cy = sx(r), yg + LEAD * r / 12 - st
+        out.append(f'<rect x="{cx - pw / 2:.2f}" y="{cy - PORT_H / 2:.2f}" width="{pw:.2f}" height="{PORT_H}" rx=".45" fill="#fff" stroke="#111" stroke-width=".12"/>')
+    for path in groove(v, g["pin_at"], g["shift"]).values():
+        seg, prev = [], None
+        for s_, z in path:
+            x = sx(s_)
+            if prev is not None and abs(x - prev) > sleeve_len / 2:
+                out.append(f'<polyline points="{" ".join(seg)}" fill="none" stroke="#1f3fd6" stroke-width="{TRACK_W}" stroke-opacity=".35" stroke-linecap="round"/>')
+                seg = []
+            seg.append(f"{x:.2f},{yg + z - st:.2f}")
+            prev = x
+        out.append(f'<polyline points="{" ".join(seg)}" fill="none" stroke="#1f3fd6" stroke-width="{TRACK_W}" stroke-opacity=".35" stroke-linecap="round"/>')
+    for x in (x0, x0 + sleeve_len):
+        out.append(f'<text x="{x:.2f}" y="{yg + sb - st + 3.2:.2f}" font-size="1.8" text-anchor="{"start" if x == x0 else "end"}" fill="#555">weld seam</text>')
+    for x in (x0, x0 + sleeve_len):
+        out.append(f'<text x="{x:.2f}" y="{ys + sb - st + 3.2:.2f}" font-size="1.8" text-anchor="{"start" if x == x0 else "end"}" fill="#555">weld seam</text>')
+    for x in (x0, x0 + band_len):
+        out.append(f'<text x="{x:.2f}" y="{yb + bb - bt + FLARE + 3.2:.2f}" font-size="1.8" text-anchor="{"start" if x == x0 else "end"}" fill="#555">weld seam</text>')
+    out.append("</svg>")
+    return "\n".join(out)
+
+
 def build_sketch(src="sketch_src.html", out="sketch.html"):
     """Write sketch.html: the page in sketch_src.html with this geometry filled in."""
     page = open(src, encoding="utf-8").read()
@@ -420,6 +494,11 @@ if __name__ == "__main__":
         sys.exit()
     if "--sketch" in sys.argv:
         build_sketch()
+        sys.exit()
+    if "--strips" in sys.argv:
+        with open("share/flat-strips-size9.svg", "w", encoding="utf-8") as f:
+            f.write(strips_svg())
+        print("wrote share/flat-strips-size9.svg")
         sys.exit()
     check_numerals()
     print()

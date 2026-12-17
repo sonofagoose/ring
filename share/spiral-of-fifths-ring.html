@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spiral of fifths ring</title>
+<meta name="claude:search" content="An interactive sketch of a two-part finger ring for musicians: a steel band engraved with a spiral of note names and a dark sleeve whose seven portholes show the chords of one key, with major and minor chord numbers. Try the free-slide version, where you spin and slide the sleeve until all seven portholes fill, or the screw version, where the sleeve walks along the spiral by itself. Like a chord wheel or music-theory decoder ring, drawn as a 3D ring with an unrolled view of the band.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Semi+Condensed:wght@500;600;700&family=Noto+Music&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1013);--ink:light-dark(#121417,#eceef1);--soft:light-dark(#555c65,#a7aeb7);--line:light-dark(#dfe2e6,#2a2e35);--chip:light-dark(#f1f2f4,#181b20);--accent:light-dark(#1f3fd6,#9aabff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,.key,.cell b{font-family:"Barlow Semi Condensed","Noto Music",Barlow,system-ui,sans-serif;font-weight:600}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 10px}
+h2{font-size:24px;line-height:1.2;margin:0 0 6px}
+p{margin:0}
+.lede{max-width:66ch;color:var(--soft);font-size:17px}
+.stage{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:clamp(12px,3vw,40px);align-items:center}
+@media(max-width:760px){.stage{grid-template-columns:minmax(0,1fr)}}
+canvas{width:100%;aspect-ratio:5/3;display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.key{font-size:clamp(34px,5vw,52px);line-height:1.05}
+.rel{font-size:20px;color:var(--soft);margin-top:4px}
+.sig{margin-top:14px;font-size:18px;min-height:1.55em}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+button{font:600 17px/1 Barlow,system-ui,sans-serif;min-height:48px;padding:0 20px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--ink);display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+button svg{width:18px;height:18px}
+.go{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.segs{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.seg{display:inline-flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:999px}
+.seg button{border:0;min-height:44px;background:transparent;font-size:16px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.note{min-height:3.2em;margin-top:14px;color:var(--soft);max-width:44ch}
+.window{display:grid;grid-template-columns:auto repeat(7,minmax(0,1fr));gap:6px;margin-top:12px;transition:opacity .2s}
+.cell{display:grid;grid-template-rows:auto auto auto;align-items:center;text-align:center;gap:2px;padding:10px 2px;border-radius:10px;background:var(--chip)}
+.cell.lab{background:none;text-align:right;padding-right:6px;color:var(--soft);font-size:14px}
+.cell b{font-size:clamp(20px,3.4vw,30px);line-height:1.15}
+.cell span{font-weight:600;color:var(--soft)}
+.cell .one{color:var(--accent)}
+.scroll{overflow-x:auto;margin-top:12px}
+svg#unrolled{display:block;width:100%;min-width:680px;height:auto;border-radius:10px}
+#unrolled text{text-anchor:middle;dominant-baseline:central;font-family:"Barlow Semi Condensed","Noto Music",system-ui,sans-serif;font-weight:600}
+.cap{color:var(--soft);margin-top:10px;max-width:72ch}
+.small{color:var(--soft);font-size:14px;margin-top:22px}
+section+section{margin-top:clamp(24px,4vw,44px)}
+@media(prefers-reduced-motion:reduce){.window{transition:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Spiral of fifths ring</h1>
+<p class="lede">Two parts, two ways to move. <b>Free slide</b>: no groove at all. The sleeve spins and slides freely between the band's flared edges, and only a real key fills all seven portholes. <b>Screw</b>: a bump punched up from the band rides a groove inside the sleeve, so the window walks along the spiral by itself and stops at C♭ and C♯.</p>
+</div></header>
+<main class="band" style="padding-top:0"><div class="wrap">
+<section class="stage">
+<canvas id="ring" role="img" aria-label="The ring"></canvas>
+<div>
+<p class="key" id="key">E♭ major</p>
+<p class="rel" id="rel">C minor</p>
+<p class="sig" id="sig">3 flats</p>
+<div class="btns">
+<button id="flat" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Flatward</button>
+<button id="sharp" class="go" type="button">Sharpward<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+</div>
+<div class="segs">
+<div class="seg" role="group" aria-label="Version">
+<button id="slide" type="button" aria-pressed="true">Free slide</button>
+<button id="screw" type="button" aria-pressed="false">Screw</button>
+</div>
+<div class="seg" role="group" aria-label="Chord numbers">
+<button id="nashville" type="button" aria-pressed="true">1 4 5</button>
+<button id="roman" type="button" aria-pressed="false">I IV V</button>
+</div>
+</div>
+<p class="note" id="note" aria-live="polite"></p>
+</div>
+</section>
+<section>
+<h2>What the portholes say</h2>
+<p class="cap" style="margin-top:0">Top row reads the key as major, bottom row as minor: the same seven chords, two different 1s.</p>
+<div class="window" id="win"></div>
+</section>
+<section>
+<h2>The band, unrolled</h2>
+<div class="scroll"><svg id="unrolled" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The band unrolled under the sleeve"></svg></div>
+<p class="cap" id="cap"></p>
+</section>
+<p class="small" id="small"></p>
+</div></main>
+<script>
+{
+const G = {"variant": "free spin", "shape": "ends", "keys": {"-7": {"major": "C♭", "minor": "A♭", "signature": "7 flats", "accidentals": ["B♭", "E♭", "A♭", "D♭", "G♭", "C♭", "F♭"]}, "-6": {"major": "G♭", "minor": "E♭", "signature": "6 flats", "accidentals": ["B♭", "E♭", "A♭", "D♭", "G♭", "C♭"]}, "-5": {"major": "D♭", "minor": "B♭", "signature": "5 flats", "accidentals": ["B♭", "E♭", "A♭", "D♭", "G♭"]}, "-4": {"major": "A♭", "minor": "F", "signature": "4 flats", "accidentals": ["B♭", "E♭", "A♭", "D♭"]}, "-3": {"major": "E♭", "minor": "C", "signature": "3 flats", "accidentals": ["B♭", "E♭", "A♭"]}, "-2": {"major": "B♭", "minor": "G", "signature": "2 flats", "accidentals": ["B♭", "E♭"]}, "-1": {"major": "F", "minor": "D", "signature": "1 flat", "accidentals": ["B♭"]}, "0": {"major": "C", "minor": "A", "signature": "no sharps or flats", "accidentals": []}, "1": {"major": "G", "minor": "E", "signature": "1 sharp", "accidentals": ["F♯"]}, "2": {"major": "D", "minor": "B", "signature": "2 sharps", "accidentals": ["F♯", "C♯"]}, "3": {"major": "A", "minor": "F♯", "signature": "3 sharps", "accidentals": ["F♯", "C♯", "G♯"]}, "4": {"major": "E", "minor": "C♯", "signature": "4 sharps", "accidentals": ["F♯", "C♯", "G♯", "D♯"]}, "5": {"major": "B", "minor": "G♯", "signature": "5 sharps", "accidentals": ["F♯", "C♯", "G♯", "D♯", "A♯"]}, "6": {"major": "F♯", "minor": "D♯", "signature": "6 sharps", "accidentals": ["F♯", "C♯", "G♯", "D♯", "A♯", "E♯"]}, "7": {"major": "C♯", "minor": "A♯", "signature": "7 sharps", "accidentals": ["F♯", "C♯", "G♯", "D♯", "A♯", "E♯", "B♯"]}}, "lo": -7, "hi": 7, "size": 9, "mmPerStop": 5.5889980504913614, "lead": 1.9, "cap": 1.5, "radius": {"bore": 9.4742, "band": 10.674199999999999, "sleeve": 11.6242}, "port": {"w": 2.86, "h": 1.8}, "numCap": 1.1, "flare": 0.9, "slack": 0.525, "sleeve": {"top": -3.275, "bottom": 3.908333333333333}, "band": {"top": -4.383333333333333, "bottom": 5.016666666666667}, "names": [{"i": -8, "label": "F♭", "w": 1.96}, {"i": -7, "label": "C♭", "w": 1.96}, {"i": -6, "label": "G♭", "w": 1.96}, {"i": -5, "label": "D♭", "w": 1.96}, {"i": -4, "label": "A♭", "w": 1.96}, {"i": -3, "label": "E♭", "w": 1.96}, {"i": -2, "label": "B♭", "w": 1.96}, {"i": -1, "label": "F", "w": 1.03}, {"i": 0, "label": "C", "w": 1.03}, {"i": 1, "label": "G", "w": 1.03}, {"i": 2, "label": "D", "w": 1.03}, {"i": 3, "label": "A", "w": 1.03}, {"i": 4, "label": "E", "w": 1.03}, {"i": 5, "label": "B", "w": 1.03}, {"i": 6, "label": "F♯", "w": 1.96}, {"i": 7, "label": "C♯", "w": 1.96}, {"i": 8, "label": "G♯", "w": 1.96}, {"i": 9, "label": "D♯", "w": 1.96}, {"i": 10, "label": "A♯", "w": 1.96}, {"i": 11, "label": "E♯", "w": 1.96}, {"i": 12, "label": "B♯", "w": 1.96}], "ports": [-1, 0, 1, 2, 3, 4, 5], "numerals": {"-1": {"major": -1.8583333333333334, "minor": 1.5416666666666665}, "0": {"major": -1.7, "minor": 1.7}, "1": {"major": -1.5416666666666665, "minor": 1.8583333333333334}, "2": {"major": -1.3833333333333333, "minor": 2.0166666666666666}, "3": {"major": -1.225, "minor": 2.175}, "4": {"major": -1.0666666666666667, "minor": 2.333333333333333}, "5": {"major": -0.9083333333333333, "minor": 2.4916666666666667}}, "rails": {"major": {"nashville": ["4", "1", "5", "2m", "6m", "3m", "7°"], "roman": ["IV", "I", "V", "ii", "vi", "iii", "vii°"]}, "minor": {"nashville": ["♭6", "♭3", "♭7", "4m", "1m", "5m", "2°"], "roman": ["VI", "III", "VII", "iv", "i", "v", "ii°"]}}, "track": {"main": [[7.5, 2.9074999999999998], [7.375, 2.8877083333333333], [7.25, 2.867916666666667], [7.125, 2.848125], [7.0, 2.828333333333333], [6.875, 2.8085416666666667], [6.75, 2.7887500000000003], [6.625, 2.7689583333333334], [6.5, 2.7491666666666665], [6.375, 2.729375], [6.25, 2.7095833333333332], [6.125, 2.689791666666667], [6.0, 2.67], [5.875, 2.6502083333333335], [5.75, 2.6304166666666666], [5.625, 2.610625], [5.5, 2.5908333333333333], [5.375, 2.571041666666667], [5.25, 2.55125], [5.125, 2.5314583333333336], [5.0, 2.5116666666666667], [4.875, 2.4918750000000003], [4.75, 2.4720833333333334], [4.625, 2.4522916666666665], [4.5, 2.4325], [4.375, 2.4127083333333337], [4.25, 2.392916666666667], [4.125, 2.373125], [4.0, 2.3533333333333335], [3.875, 2.3335416666666666], [3.75, 2.31375], [3.625, 2.2939583333333333], [3.5, 2.274166666666667], [3.375, 2.254375], [3.25, 2.2345833333333336], [3.125, 2.2147916666666667], [3.0, 2.1950000000000003], [2.875, 2.1752083333333334], [2.75, 2.1554166666666665], [2.625, 2.135625], [2.5, 2.1158333333333337], [2.375, 2.096041666666667], [2.25, 2.07625], [2.125, 2.0564583333333335], [2.0, 2.0366666666666666], [1.875, 2.016875], [1.75, 1.9970833333333335], [1.625, 1.977291666666667], [1.5, 1.9575], [1.375, 1.9377083333333334], [1.25, 1.9179166666666667], [1.125, 1.898125], [1.0, 1.8783333333333334], [0.875, 1.8585416666666668], [0.75, 1.83875], [0.625, 1.8189583333333335], [0.5, 1.7991666666666668], [0.375, 1.7793750000000002], [0.25, 1.7595833333333335], [0.125, 1.7397916666666668], [0.0, 1.7200000000000002], [-0.125, 1.7002083333333335], [-0.25, 1.680416666666667], [-0.375, 1.6606250000000002], [-0.5, 1.6408333333333336], [-0.625, 1.6210416666666667], [-0.75, 1.60125], [-0.875, 1.5814583333333334], [-1.0, 1.5616666666666668], [-1.125, 1.541875], [-1.25, 1.5220833333333335], [-1.375, 1.5022916666666668], [-1.5, 1.4825000000000002], [-1.625, 1.4627083333333335], [-1.75, 1.4429166666666668], [-1.875, 1.4231250000000002], [-2.0, 1.4033333333333335], [-2.125, 1.383541666666667], [-2.25, 1.3637500000000002], [-2.375, 1.3439583333333336], [-2.5, 1.324166666666667], [-2.625, 1.304375], [-2.75, 1.2845833333333334], [-2.875, 1.264791666666667], [-3.0, 1.245], [-3.125, 1.2252083333333337], [-3.25, 1.2054166666666668], [-3.375, 1.1856250000000002], [-3.5, 1.1658333333333335], [-3.625, 1.1460416666666668], [-3.75, 1.1262500000000002], [-3.875, 1.1064583333333333], [-4.0, 1.086666666666667], [-4.125, 1.066875], [-4.25, 1.0470833333333336], [-4.375, 1.0272916666666667], [-4.5, 1.0075000000000003], [-4.625, 0.9877083333333335], [-4.75, 0.9679166666666669], [-4.875, 0.9481250000000001], [-5.0, 0.9283333333333336], [-5.125, 0.9085416666666668], [-5.25, 0.8887500000000003], [-5.375, 0.8689583333333335], [-5.5, 0.849166666666667], [-5.625, 0.8293750000000002], [-5.75, 0.8095833333333334], [-5.875, 0.7897916666666669], [-6.0, 0.7700000000000002], [-6.125, 0.7502083333333336], [-6.25, 0.7304166666666669], [-6.375, 0.7106250000000001], [-6.5, 0.6908333333333336]]}, "trackW": 0.8, "ball": {"s": 0.5, "z": 1.7991666666666668, "r": 0.5}};
+const $ = id => document.getElementById(id);
+const L = G.lead, BSTOP = G.mmPerStop, RB = G.radius.band, RS = G.radius.sleeve, RI = G.radius.bore, RF = RS + .15;
+const SSTOP = 2 * Math.PI * RS / 12;
+const BT = G.band.top, BB = G.band.bottom, ST = G.sleeve.top, SB = G.sleeve.bottom;
+const ZLO = L * G.lo / 12, ZHI = L * G.hi / 12;
+const TEX = 24, TILT = 0.24, CT = Math.cos(TILT), SNT = Math.sin(TILT), CAPR = 0.7, CAM = 1.5, CLOSE = .1;
+const FONT = '"Barlow Semi Condensed", "Noto Music", system-ui, sans-serif';
+const mod = (x, m) => ((x % m) + m) % m;
+const wrapc = x => mod(x + 6, 12) - 6;
+const inout = u => u < .5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2;
+const names = new Map(G.names.map(n => [n.i, n.label]));
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const TEXT = {
+  slide: {
+    cap: 'Steel strip: the whole band, one turn wide, with the spiral of names; the darker strips are the flared edges that keep the sleeve on. Where two names share a column they are the same pitch, one turn apart (F♯ over G♭). Dark: the sleeve, cut by its seven portholes. Nothing ties the sleeve to the spiral: spin and slide it, and the portholes fill only where a real key lines up.',
+    small: 'Drawn to scale from spiral.py: US size 9, 1.5 mm letters, ring about 11 mm wide with the flared edges (an estimate). Drag sideways to spin the sleeve, up and down to slide it; the buttons and arrow keys step one key at a time.'
+  },
+  screw: {
+    cap: 'Steel strip: the whole band, one turn wide, with the spiral of names. Where two names share a column they are the same pitch, one turn apart (F♯ over G♭). Dark: the sleeve, cut by its seven portholes. Dashed: the groove inside the sleeve; the white dot is the bump punched up from the band that rides it, from one end of the groove (C♭) to the other (C♯).',
+    small: 'Drawn to scale from spiral.py: US size 9, 1.5 mm letters, ring 9.4 mm wide. Drag sideways to spin the sleeve; the buttons and arrow keys step one key at a time.'
+  }
+};
+const st = { mode: 'slide', a: -3, z: -3 * L / 12, style: 'nashville' };
+let pose = { a: -3, z: -3 * L / 12 }, anim = null, tex = null, sleeveTex, noteTimer, shown = null;
+
+function setPose(a, z) {
+  if (st.mode === 'screw') { a = Math.min(G.hi, Math.max(G.lo, a)); z = L * a / 12; }
+  else z = Math.min(ZHI, Math.max(ZLO, z));
+  pose.a = st.a = a; pose.z = st.z = z;
+}
+
+// Which key the portholes show, if any.
+function current() {
+  const k = Math.round(pose.a), off = Math.abs(pose.a - k);
+  if (st.mode === 'screw') return { m: k, ok: off < CLOSE, near: pose.a > k ? k + 1 : k - 1 };
+  let m = null;
+  for (let c = G.lo; c <= G.hi; c++) {
+    if (mod(c - k, 12) === 0 && (m === null || Math.abs(L * c / 12 - pose.z) < Math.abs(L * m / 12 - pose.z))) m = c;
+  }
+  const twin = [m - 12, m + 12].find(c => c >= G.lo && c <= G.hi);
+  return { m, ok: off < CLOSE && Math.abs(L * m / 12 - pose.z) < G.slack, twin };
+}
+
+function rand(seed) { return () => (seed = seed * 16807 % 2147483647) / 2147483647; }
+function brush(x, w, h, white, alpha, seed) {
+  const r = rand(seed);
+  for (let k = 0; k < h * 1.4; k++) {
+    x.fillStyle = `rgba(${white ? '255,255,255' : '0,0,0'},${alpha * r()})`;
+    x.fillRect(0, r() * h, w, 1);
+  }
+}
+function canvas(w, h) { const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); return c; }
+
+function makeBand(bump) {
+  const c = canvas(12 * BSTOP * TEX, (BB - BT) * TEX), x = c.getContext('2d');
+  x.fillStyle = '#c8ccd1'; x.fillRect(0, 0, c.width, c.height);
+  brush(x, c.width, c.height, true, .12, 7); brush(x, c.width, c.height, false, .05, 11);
+  if (bump) {
+    const bx = mod(G.ball.s, 12) * BSTOP * TEX, by = (G.ball.z - BT) * TEX;
+    x.fillStyle = '#7d838b'; x.beginPath(); x.arc(bx, by, G.ball.r * TEX, 0, 7); x.fill();
+    x.fillStyle = '#e9ecef'; x.beginPath(); x.arc(bx - G.ball.r * TEX * .2, by - G.ball.r * TEX * .2, G.ball.r * TEX * .55, 0, 7); x.fill();
+  }
+  x.fillStyle = '#16181b'; x.textAlign = 'center';
+  x.font = `600 ${G.cap / CAPR * TEX}px ${FONT}`;
+  for (const n of G.names) {
+    const u = mod(n.i, 12) * BSTOP * TEX, y = (L * n.i / 12 - BT + G.cap / 2) * TEX;
+    for (const k of [-1, 0, 1]) x.fillText(n.label, u + k * c.width, y);
+  }
+  return c;
+}
+
+function makeSleeve() {
+  const c = canvas(12 * SSTOP * TEX, (SB - ST) * TEX), x = c.getContext('2d');
+  x.fillStyle = '#24272c'; x.fillRect(0, 0, c.width, c.height);
+  brush(x, c.width, c.height, true, .05, 3);
+  const pw = G.port.w / BSTOP * SSTOP * TEX, ph = G.port.h * TEX, edge = .13 * TEX, rad = .45 * TEX;
+  for (const r of G.ports) {
+    const u = mod(r, 12) * SSTOP * TEX, y = (L * r / 12 - ST) * TEX;
+    for (const k of [-1, 0, 1]) {
+      const left = u + k * c.width - pw / 2;
+      x.fillStyle = '#9aa0a7'; x.beginPath(); x.roundRect(left - edge, y - ph / 2 - edge, pw + 2 * edge, ph + 2 * edge, rad + edge); x.fill();
+      x.globalCompositeOperation = 'destination-out';
+      x.beginPath(); x.roundRect(left, y - ph / 2, pw, ph, rad); x.fill();
+      x.globalCompositeOperation = 'source-over';
+    }
+  }
+  x.textAlign = 'center';
+  for (const [rail, home] of [['major', 0], ['minor', 3]]) {
+    G.ports.forEach((r, k) => {
+      const u = mod(r, 12) * SSTOP * TEX, y = (G.numerals[r][rail] - ST + G.numCap / 2) * TEX;
+      x.fillStyle = r === home ? '#cfe4ff' : '#e2e5e9';
+      x.font = `${r === home ? 700 : 600} ${G.numCap / CAPR * TEX}px ${FONT}`;
+      for (const j of [-1, 0, 1]) x.fillText(G.rails[rail][st.style][k], u + j * c.width, y);
+    });
+  }
+  x.textAlign = 'right'; x.fillStyle = '#9aa1aa'; x.font = `500 ${.75 / CAPR * TEX}px ${FONT}`;
+  const left = (11 * SSTOP - G.port.w / BSTOP * SSTOP / 2 - .6) * TEX;
+  for (const rail of ['major', 'minor']) x.fillText(rail, left, (G.numerals[-1][rail] - ST + .375) * TEX);
+  return c;
+}
+
+const cv = $('ring'), ctx = cv.getContext('2d');
+const layer = document.createElement('canvas'), lctx = layer.getContext('2d');
+let S = 1, cx = 0, cy = 0, step = 1;
+
+function size() {
+  const dpr = Math.min(devicePixelRatio || 1, 2), fl = st.mode === 'slide' ? G.flare : 0;
+  cv.width = Math.max(300, Math.round(cv.clientWidth * dpr));
+  cv.height = Math.round(cv.width * .6);
+  layer.width = cv.width; layer.height = cv.height;
+  S = cv.width * .84 / (2 * RF);
+  step = Math.max(1, Math.round(dpr));
+  const top = (BT - fl) * CT - RF * SNT, bottom = (BB + fl) * CT + RF * SNT;
+  cx = cv.width / 2; cy = cv.height * .47 - (top + bottom) / 2 * S;
+}
+
+function shade(c, x, y, h, phi, steel) {
+  const d = Math.max(0, Math.cos(phi + .42));
+  c.fillStyle = `rgba(0,0,0,${(steel ? .78 : .7) * (1 - (.3 + .7 * d))})`;
+  c.fillRect(x, y, step + .6, h);
+  c.fillStyle = `rgba(255,255,255,${steel ? .55 * d ** 40 + .12 * d ** 6 : .3 * d ** 24 + .05 * d ** 4})`;
+  c.fillRect(x, y, step + .6, h);
+}
+
+function columns(R, fn) {
+  for (let x = Math.ceil(cx - R * S); x < cx + R * S; x += step) {
+    const sn = (x + step / 2 - cx) / (R * S);
+    if (Math.abs(sn) < 1) fn(x, Math.asin(sn));
+  }
+}
+
+const Y = z => cy + z * CT * S;
+function rim(R, z0, z1) {       // plain steel cylinder, front half: a flared edge
+  const dh = (z1 - z0) * CT * S;
+  columns(R, (x, phi) => {
+    const y0 = Y(z0) + R * Math.cos(phi) * SNT * S;
+    ctx.fillStyle = '#cdd2d7'; ctx.fillRect(x, y0, step + .6, dh);
+    shade(ctx, x, y0, dh, phi, true);
+  });
+}
+function crescent(z, r0, r1, colour) {   // front half of a flat ring face seen from above
+  ctx.beginPath();
+  ctx.ellipse(cx, Y(z), r1 * S, r1 * SNT * S, 0, 0, Math.PI);
+  ctx.ellipse(cx, Y(z), r0 * S, r0 * SNT * S, 0, Math.PI, 0, true);
+  ctx.closePath(); ctx.fillStyle = colour; ctx.fill();
+}
+
+function draw3d() {
+  const W = cv.width, H = cv.height, slide = st.mode === 'slide', fl = slide ? G.flare : 0;
+  ctx.clearRect(0, 0, W, H);
+  const gy = Y(BB + fl) + RF * SNT * S + .045 * H;
+  const g = ctx.createRadialGradient(cx, gy, 0, cx, gy, RF * S * 1.05);
+  g.addColorStop(0, 'rgba(0,0,0,.22)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.save(); ctx.translate(cx, gy); ctx.scale(1, .12); ctx.translate(-cx, -gy);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, gy, RF * S * 1.05, 0, 7); ctx.fill(); ctx.restore();
+
+  const yt = Y(BT - fl), rt = slide ? RF : RB;
+  ctx.fillStyle = '#b9bec4'; ctx.beginPath(); ctx.ellipse(cx, yt, rt * S, rt * SNT * S, 0, 0, 7); ctx.fill();
+  const bore = ctx.createLinearGradient(0, yt - RI * SNT * S, 0, yt + RI * SNT * S);
+  bore.addColorStop(0, '#0b0c0e'); bore.addColorStop(1, '#45494f');
+  ctx.fillStyle = bore; ctx.beginPath(); ctx.ellipse(cx, yt, RI * S, RI * SNT * S, 0, 0, 7); ctx.fill();
+
+  const band = tex[st.mode], dh = (BB - BT) * CT * S, tw = band.width, th = band.height;
+  columns(RB, (x, phi) => {
+    const cp = Math.cos(phi), sw = Math.max(1, TEX * step / (S * cp));
+    let u = mod(pose.a + CAM + phi * 6 / Math.PI, 12) * BSTOP * TEX;
+    if (u + sw > tw) u = tw - sw;
+    const y0 = Y(BT) + RB * cp * SNT * S;
+    ctx.drawImage(band, u, 0, sw, th, x, y0, step + .6, dh);
+    shade(ctx, x, y0, dh, phi, true);
+  });
+  if (slide) rim(RF, BT - fl, BT);
+
+  lctx.clearRect(0, 0, W, H);
+  const ys = Y(ST + pose.z), sdh = (SB - ST) * CT * S, sw0 = sleeveTex.width, sh = sleeveTex.height;
+  columns(RS, (x, phi) => {
+    const cp = Math.cos(phi), sw = Math.max(1, TEX * step / (S * cp));
+    let u = mod(CAM + phi * 6 / Math.PI, 12) * SSTOP * TEX;
+    if (u + sw > sw0) u = sw0 - sw;
+    lctx.drawImage(sleeveTex, u, 0, sw, sh, x, ys + RS * cp * SNT * S, step + .6, sdh);
+  });
+  lctx.globalCompositeOperation = 'source-atop';
+  columns(RS, (x, phi) => shade(lctx, x, ys + RS * Math.cos(phi) * SNT * S, sdh, phi, false));
+  lctx.globalCompositeOperation = 'source-over';
+  ctx.drawImage(layer, 0, 0);
+  crescent(ST + pose.z, RB, RS, '#50565e');
+  if (slide) { crescent(BB, RB, RF, '#aeb4ba'); rim(RF, BB, BB + fl); }
+}
+
+function drawFlat() {
+  const slide = st.mode === 'slide', fl = slide ? G.flare : 0;
+  const half = 6, c = pose.a + 2, X = s => (s * BSTOP).toFixed(3), y0 = BT - fl - .4, y1 = BB + fl + .4;
+  const svg = $('unrolled');
+  svg.setAttribute('viewBox', `${X(-half)} ${y0.toFixed(3)} ${X(2 * half)} ${(y1 - y0).toFixed(3)}`);
+  let h = `<rect x="${X(-half)}" y="${BT}" width="${X(2 * half)}" height="${BB - BT}" fill="#cdd1d6"/>`;
+  if (slide) for (const z of [BT - fl, BB]) h += `<rect x="${X(-half)}" y="${z.toFixed(3)}" width="${X(2 * half)}" height="${fl}" fill="#a9b0b8"/>`;
+  for (const n of G.names) {
+    const x = wrapc(n.i - c);
+    if (Math.abs(x) < half + .4) h += `<text x="${X(x)}" y="${(L * n.i / 12).toFixed(3)}" font-size="${(G.cap / CAPR).toFixed(3)}" fill="#15171a">${n.label}</text>`;
+  }
+  const zt = ST + pose.z, zb = SB + pose.z;
+  let d = `M${X(-half - 1)} ${zt.toFixed(3)}H${X(half + 1)}V${zb.toFixed(3)}H${X(-half - 1)}Z`;
+  for (const r of G.ports) {
+    const x = (r - 2) * BSTOP - G.port.w / 2, y = pose.z + L * r / 12 - G.port.h / 2;
+    d += `M${x.toFixed(3)} ${y.toFixed(3)}h${G.port.w}v${G.port.h}h${-G.port.w}Z`;
+  }
+  h += `<path d="${d}" fill="#202328" fill-opacity=".94" fill-rule="evenodd"/>`;
+  if (!slide) {
+    for (const seg of Object.values(G.track)) {
+      let pts = [], prev = null;
+      const flush = () => { if (pts.length > 1) h += `<polyline points="${pts.join(' ')}" fill="none" stroke="#aeb6bf" stroke-opacity=".55" stroke-width=".13" stroke-dasharray=".55 .4"/>`; pts = []; };
+      for (const [s, z] of seg) {
+        const x = wrapc(s - 2);
+        if (prev !== null && Math.abs(x - prev) > 3) flush();
+        pts.push(`${X(x)},${(z + pose.z).toFixed(3)}`); prev = x;
+      }
+      flush();
+    }
+    h += `<circle cx="${X(wrapc(G.ball.s - c))}" cy="${G.ball.z.toFixed(3)}" r=".42" fill="#ffffff" stroke="#3b4047" stroke-width=".12"/>`;
+  }
+  for (const [rail, home] of [['major', 0], ['minor', 3]]) {
+    G.ports.forEach((r, k) => {
+      h += `<text x="${X(r - 2)}" y="${(pose.z + G.numerals[r][rail]).toFixed(3)}" font-size="${(G.numCap / CAPR).toFixed(3)}" fill="${r === home ? '#cfe4ff' : '#e2e5e9'}">${G.rails[rail][st.style][k]}</text>`;
+    });
+  }
+  svg.innerHTML = h;
+}
+
+function readout() {
+  const cur = current(), key = `${st.mode}${cur.m}${cur.ok}${st.style}`;
+  if (key === shown) return;
+  shown = key;
+  const k = G.keys[cur.m], seen = G.ports.map(r => names.get(cur.m + r));
+  if (cur.ok) {
+    $('key').textContent = `${k.major} major`;
+    $('rel').textContent = `${k.minor} minor`;
+    $('sig').textContent = k.accidentals.length ? `${k.signature}: ${k.accidentals.join(' ')}` : k.signature;
+  } else if (st.mode === 'screw') {
+    $('key').textContent = `Between ${k.major} and ${G.keys[Math.min(G.hi, Math.max(G.lo, cur.near))].major}`;
+    $('rel').textContent = 'Spin until the names sit in the portholes';
+    $('sig').textContent = '';
+  } else {
+    $('key').textContent = 'Not lined up';
+    $('rel').textContent = 'Spin and slide until all seven portholes show a name';
+    $('sig').textContent = '';
+  }
+  if (st.mode === 'slide') {
+    clearTimeout(noteTimer);
+    $('note').textContent = cur.ok && cur.twin !== undefined
+      ? `Same spin, one row ${cur.twin < cur.m ? 'up' : 'down'}: ${G.keys[cur.twin].major} major. Slide the sleeve to switch spellings.` : '';
+  }
+  cv.setAttribute('aria-label', cur.ok ? `Ring set to ${k.major} major and ${k.minor} minor. The portholes show ${seen.join(', ')}.` : 'Ring not lined up on a key.');
+  let h = `<div class="cell lab"><span>major</span><b>&nbsp;</b><span>minor</span></div>`;
+  G.ports.forEach((r, j) => {
+    h += `<div class="cell"><span class="${r === 0 ? 'one' : ''}">${G.rails.major[st.style][j]}</span><b>${seen[j]}</b><span class="${r === 3 ? 'one' : ''}">${G.rails.minor[st.style][j]}</span></div>`;
+  });
+  $('win').innerHTML = h;
+  $('win').style.opacity = cur.ok ? 1 : .35;
+  const screw = st.mode === 'screw';
+  $('flat').disabled = screw && cur.ok && cur.m === G.lo;
+  $('sharp').disabled = screw && cur.ok && cur.m === G.hi;
+}
+
+function render() { if (tex) { draw3d(); drawFlat(); } readout(); }
+
+function frame(now) {
+  const u = Math.min(1, (now - anim.t0) / anim.dur), e = inout(u);
+  setPose(anim.from.a + (anim.to.a - anim.from.a) * e, anim.from.z + (anim.to.z - anim.from.z) * e);
+  render();
+  anim = u < 1 ? (requestAnimationFrame(frame), anim) : null;
+}
+
+function note(text) {
+  clearTimeout(noteTimer);
+  $('note').textContent = text;
+  if (text) noteTimer = setTimeout(() => { $('note').textContent = ''; }, 7000);
+}
+
+function go(to) {
+  if (reduce.matches || !tex) { anim = null; setPose(to.a, to.z); render(); return; }
+  const fresh = !anim;
+  anim = { t0: performance.now(), dur: 340, from: { ...pose }, to };
+  if (fresh) requestAnimationFrame(frame);
+}
+
+function stepKey(dir) {
+  if (st.mode === 'screw') {
+    const base = anim ? anim.to.a : pose.a;   // a press during a move steps on from where it is heading
+    const t = Math.round(base), close = Math.abs(base - t) < .02;
+    const to = close ? t + dir : dir > 0 ? Math.ceil(base) : Math.floor(base);
+    if (to > G.hi || to < G.lo) {
+      note(dir > 0 ? 'That is the end of the groove: C♯ major, 7 sharps. Nothing sharper has a key signature.'
+                   : 'That is the end of the groove: C♭ major, 7 flats. Nothing flatter has a key signature.');
+      return;
+    }
+    note('');
+    go({ a: to, z: L * to / 12 });
+    return;
+  }
+  // free slide: spin one stop and slide to that key's row; past C♯ comes A♭, past C♭ comes E
+  const base = anim ? anim.to : { ...pose };
+  const a = Math.round(base.a), cur = current();
+  const m = anim ? anim.m : cur.m;
+  const next = !anim && !cur.ok ? m : dir > 0 ? (m === G.hi ? m - 11 : m + 1) : (m === G.lo ? m + 11 : m - 1);
+  const spin = !anim && !cur.ok ? a : a + dir;
+  go({ a: spin, z: L * next / 12 });
+  anim && (anim.m = next);
+}
+
+function setStyle(style) {
+  st.style = style;
+  $('nashville').setAttribute('aria-pressed', style === 'nashville');
+  $('roman').setAttribute('aria-pressed', style === 'roman');
+  shown = null;
+  if (tex) sleeveTex = makeSleeve();
+  render();
+}
+
+function setMode(mode) {
+  if (mode === 'screw' && st.mode === 'slide') { const m = current().m; st.mode = mode; setPose(m, 0); }
+  st.mode = mode; anim = null; shown = null;
+  $('slide').setAttribute('aria-pressed', mode === 'slide');
+  $('screw').setAttribute('aria-pressed', mode === 'screw');
+  $('cap').textContent = TEXT[mode].cap;
+  $('small').textContent = TEXT[mode].small;
+  note('');
+  if (tex) size();
+  render();
+}
+
+function start(saved) {
+  if (saved && (saved.mode === 'screw' || saved.mode === 'slide')) st.mode = saved.mode;
+  if (saved && (saved.style === 'roman' || saved.style === 'nashville')) st.style = saved.style;
+  setPose(saved && Number.isFinite(saved.a) ? saved.a : st.a, saved && Number.isFinite(saved.z) ? saved.z : st.z);
+  setMode(st.mode); setStyle(st.style);
+  const fonts = ['600 40px "Barlow Semi Condensed"', '700 40px "Barlow Semi Condensed"', '400 40px "Noto Music"'].map(f => document.fonts.load(f, 'C♯B♭'));
+  Promise.race([Promise.allSettled(fonts), new Promise(r => setTimeout(r, 2500))]).then(() => {
+    tex = { slide: makeBand(false), screw: makeBand(true) };
+    sleeveTex = makeSleeve(); size(); shown = null; render();
+    const ro = new ResizeObserver(() => { size(); render(); }); ro.observe(cv);
+  });
+  $('flat').addEventListener('click', () => stepKey(-1));
+  $('sharp').addEventListener('click', () => stepKey(1));
+  $('nashville').addEventListener('click', () => setStyle('nashville'));
+  $('roman').addEventListener('click', () => setStyle('roman'));
+  $('slide').addEventListener('click', () => setMode('slide'));
+  $('screw').addEventListener('click', () => setMode('screw'));
+  addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); stepKey(1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); stepKey(-1); }
+  });
+  let drag = null;
+  cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY }; anim = null; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e => {
+    if (drag === null || !tex) return;
+    const dpr = cv.width / cv.clientWidth, was = { ...pose };
+    const da = -(e.clientX - drag.x) * dpr / (RB * S) * 6 / Math.PI;
+    const dz = st.mode === 'slide' ? (e.clientY - drag.y) * dpr / (CT * S) : 0;
+    setPose(pose.a + da, pose.z + dz);
+    drag = { x: e.clientX, y: e.clientY };
+    if (pose.a !== was.a || pose.z !== was.z) { if (st.mode === 'screw') note(''); render(); }
+    else if (st.mode === 'screw' && da) note(pose.a >= G.hi ? 'The groove stops here: C♯ major, 7 sharps.' : 'The groove stops here: C♭ major, 7 flats.');
+  });
+  cv.addEventListener('pointerup', () => { drag = null; });
+  window.claude?.hot?.snapshot?.(() => ({ mode: st.mode, a: st.a, z: st.z, style: st.style }));
+}
+
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

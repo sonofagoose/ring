@@ -305,15 +305,10 @@ function drawFlat() {
     d += `M${x.toFixed(3)} ${y.toFixed(3)}h${G.port.w}v${G.port.h}h${-G.port.w}Z`;
   }
   h += `<path d="${d}" fill="#202328" fill-opacity=".94" fill-rule="evenodd"/>`;
-  for (const [rail, home] of [['major', 0], ['minor', 3]]) {
-    G.ports.forEach((r, k) => {
-      h += `<text x="${X(r - 2)}" y="${(pose.z + G.numerals[r][rail]).toFixed(3)}" font-size="${(G.numCap / CAPR).toFixed(3)}" fill="${r === home ? '#cfe4ff' : '#e2e5e9'}">${G.rails[rail][st.style][k]}</text>`;
-    });
-  }
   if (!slide) {
     for (const seg of Object.values(G.track)) {
       let pts = [], prev = null;
-      const flush = () => { if (pts.length > 1) h += `<polyline points="${pts.join(' ')}" fill="none" stroke="#aeb6bf" stroke-width=".16" stroke-dasharray=".55 .4"/>`; pts = []; };
+      const flush = () => { if (pts.length > 1) h += `<polyline points="${pts.join(' ')}" fill="none" stroke="#aeb6bf" stroke-opacity=".55" stroke-width=".13" stroke-dasharray=".55 .4"/>`; pts = []; };
       for (const [s, z] of seg) {
         const x = wrapc(s - 2);
         if (prev !== null && Math.abs(x - prev) > 3) flush();
@@ -322,6 +317,11 @@ function drawFlat() {
       flush();
     }
     h += `<circle cx="${X(wrapc(G.ball.s - c))}" cy="${G.ball.z.toFixed(3)}" r=".42" fill="#ffffff" stroke="#3b4047" stroke-width=".12"/>`;
+  }
+  for (const [rail, home] of [['major', 0], ['minor', 3]]) {
+    G.ports.forEach((r, k) => {
+      h += `<text x="${X(r - 2)}" y="${(pose.z + G.numerals[r][rail]).toFixed(3)}" font-size="${(G.numCap / CAPR).toFixed(3)}" fill="${r === home ? '#cfe4ff' : '#e2e5e9'}">${G.rails[rail][st.style][k]}</text>`;
+    });
   }
   svg.innerHTML = h;
 }
