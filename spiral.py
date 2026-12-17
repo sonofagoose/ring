@@ -15,11 +15,15 @@ What makes the sleeve a nut is one pin riding one groove: the pin is pressed int
 between two names, the groove is cut inside the sleeve, and neither ever shows. Three groove
 shapes are checked:
   free spin   a plain helix with a stop at each end: all 15 key signatures, C♭ to C♯;
-              no clicks, no spring; about 1.2 turns from end to end
+              no clicks, no spring; about 1.2 turns from end to end. With two parts, the pin
+              is a bump punched up from the band after the sleeve is on
   endless 12  a closed loop, one turn up the helix and a ramp back down one thread, so it
               spins forever through the 12 keys D♭ to F♯; still no spring
   clicks      15 click positions and two one-way shortcuts, so it spins forever through all
               15 keys; the pin must be a spring-loaded ball (a click-pen mechanism)
+
+A fourth version has no groove at all: two parts, the sleeve spinning and sliding freely
+between flared band edges (check_free_slide).
 
 Units: angles in "stops" (1 stop = 30°), lengths in mm. "Sleeve frame" means coordinates that
 move with the sleeve; in key t the sleeve sits at angle t and LEAD·t/12 along the band.
@@ -45,6 +49,7 @@ SHOW_MIN = 0.25      # least metal between a porthole's edge and the groove or t
 EDGE_MIN = 0.3       # least metal between the groove or the pin and the sleeve's edge
 TRACK_W = 0.8        # width of the groove inside the sleeve
 PIN_R = 0.5          # radius of the pin (or the ball's pocket) in the band
+FLARE = 0.9          # free slide: each flared band edge that keeps the sleeve on (an estimate)
 BAND_WALL = 1.2
 SLEEVE_WALL = 0.9
 RUN_GAP = 0.05       # radial running clearance
@@ -314,6 +319,47 @@ def check_reading():
               f"halfway between keys (15°) the portholes are {'blank' if blank else 'not blank'}")
 
 
+def check_free_slide(v=FREE_SPIN):
+    """Two parts, no groove: the sleeve spins and slides freely between the band's flared edges.
+
+    Sweep every spin and every slide position. Whenever all seven portholes hold a whole name,
+    the seven names must be exactly one real key."""
+    lo, hi = min(v.keys), max(v.keys)
+    widths = {i: name_width(i) for i in v.names}
+    slack = (PORT_H - CAP) / 2
+    z_lo, z_hi = LEAD * lo / 12, LEAD * hi / 12   # the flares stop the sleeve here
+    for size in (min(SIZES), max(SIZES)):
+        stop = mm_per_stop(size)
+        found = {}
+        for ka in range(12 * 100):
+            a = ka / 100
+            if abs(a - round(a)) > 0.2:   # nothing sits whole in a porthole further off than this
+                continue
+            for kz in range(int((z_hi - z_lo) / 0.01) + 1):
+                z0 = z_lo + kz * 0.01
+                held = []
+                for r in PORTS:
+                    k = round(a + r)
+                    ds = (a + r - k) * stop
+                    held.append(next((i for i, w in widths.items() if (i - k) % 12 == 0
+                                      and abs(ds) <= (PORT_W - w) / 2
+                                      and abs(z0 + LEAD * r / 12 - LEAD * i / 12) <= slack), None))
+                if None not in held:
+                    found.setdefault(held[1], set()).add(tuple(held))
+        for m, seen in found.items():
+            assert seen == {tuple(range(m - 1, m + 6))} and [name(i) for i in seen.pop()] == window(m)
+        assert set(found) == set(v.keys)
+    readable = slack + 0.25 * CAP
+    width = cover_extent(v)[1] - cover_extent(v)[0] + LEAD * (hi - lo) / 12 + 2 * FLARE
+    print(f"\nfree slide  two parts, no groove: every spin and slide that fills all seven portholes is one of the "
+          f"{len(v.keys)} keys, and nothing else ever fills them")
+    print(f"{'':<11} names sit whole within ±{slack:.2f} mm of the right height and read within ±{readable:.2f} mm; keys are "
+          f"{LEAD / 12:.2f} mm apart, so parked mid-way the sleeve reads {int(readable / (LEAD / 12))} keys either side of C "
+          f"without sliding")
+    print(f"{'':<11} same spin, one row apart: " + ", ".join(f"{name(m)} / {name(m - 12)}" for m in range(5, 8))
+          + f"; ring about {width:.1f} mm wide with {FLARE} mm flares (estimate)")
+
+
 def print_sizes(g):
     width = g["band"][1] - g["band"][0]
     sleeve_w = g["sleeve"][1] - g["sleeve"][0]
@@ -346,7 +392,8 @@ def geometry(v=FREE_SPIN, size=9):
         "variant": v.title, "shape": v.shape, "keys": keys, "lo": min(v.keys), "hi": max(v.keys),
         "size": size, "mmPerStop": mm_per_stop(size), "lead": LEAD, "cap": CAP,
         "radius": {"bore": b / 2, "band": band_r, "sleeve": band_r + RUN_GAP + SLEEVE_WALL},
-        "port": {"w": PORT_W, "h": PORT_H}, "numCap": NUM_CAP,
+        "port": {"w": PORT_W, "h": PORT_H}, "numCap": NUM_CAP, "flare": FLARE,
+        "slack": (PORT_H - CAP) / 2 + 0.25 * CAP,
         "sleeve": {"top": g["sleeve"][0], "bottom": g["sleeve"][1]},
         "band": {"top": g["band"][0], "bottom": g["band"][1]},
         "names": [{"i": i, "label": name(i), "w": name_width(i)} for i in v.names],
@@ -377,5 +424,6 @@ if __name__ == "__main__":
     check_numerals()
     print()
     layouts = {v: check_variant(v) for v in VARIANTS}
+    check_free_slide()
     check_reading()
     print_sizes(layouts[FREE_SPIN])
