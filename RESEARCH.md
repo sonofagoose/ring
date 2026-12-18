@@ -118,3 +118,23 @@ Run `python3 ring_math.py` for the full tables; assumptions are at the top of th
 - Unit costs for CNC, casting or MIM runs, and JLC3DP's minimum order.
 - The legibility thresholds come from display and automotive guidance, not from jewelry.
 - A planned deeper pass on materials and on market comparables was cut short; sections 5 and 6 are thinner than sections 1 to 4.
+- Which making guide gave which band thickness and clearance in section 9: the figures came through a search summary that did not attribute them.
+- Prices and diameter tolerance of 316L blank bands, and factory quotes for a ring to this design.
+- The legal status and full claims of US 11,224,268, and whether a flared spinner ring is the kind of restriction means it claims.
+- Seam-weld and engraving times for a ring this size: the figures in section 9 are industrial benchmarks, not ring jobs.
+
+## 9. How spinner rings are made
+
+A second pass, on production, December 2026.
+
+- **Method.** A fixed inner band is flared at both edges to trap the spinner: flare one edge, fit the spinner, flare the other ([Working Silver](https://www.workingsilver.com/what-do-i-need-to-make-that-spinner-rings/), [Fretz jig](https://www.gesswein.com/products/fretz-srm-spinner-ring-set)).
+- **Dimensions.** Hand-made silver inner bands are 18 or 20 gauge, about 10 mm wide ([Working Silver](https://www.workingsilver.com/what-do-i-need-to-make-that-spinner-rings/)). Other guides give 1.5 to 2 mm for the inner band and about 1 mm for the spinner. Most give 0.1 to 0.3 mm running clearance; one says 0.45 to 0.55 mm radial, and a hobbyist half a millimeter or less. The guides were [JewelryOnLight](https://www.jewelryonlight.com/blog/what-is-a-spinner-ring), [JewelTrendPro](https://jeweltrendpro.com/fine-jewelry/how-to-make-a-sterling-silver-spinner-ring), [Boera](https://boerajewelry.com/how-to-make-a-spinner-ring/) and [Growing Jewelry](https://growingjewelry.com/how-to-make-a-spinner-ring/).
+- **Sizing.** Flaring stretches the band; allow about half a size. Spinner length = (band outside diameter + spinner thickness + 0.5 mm) × 3.14 ([Working Silver](https://www.workingsilver.com/what-do-i-need-to-make-that-spinner-rings/)). spiral.py uses the same rule with 0.2 mm (free slide) or 0.1 mm (screw) in place of the 0.5 mm.
+- **Stainless.** Tool makers say to anneal stainless before flaring ([McMaster-Carr](https://www.mcmaster.com/flaring-tools), [Ham-Let](https://s29.q4cdn.com/619069826/files/doc_downloads/2025/Jan/SAE37-FLARE-2025.pdf)). One jeweler's band split at the seam while flaring ([Ganoksin](https://orchid.ganoksin.com/t/sterling-split/47262)).
+- **Seams.** A 2 kW fiber laser welds a tube-blank seam in under 4 s, and the narrow heat-affected zone lets forming continue over it ([The Fabricator](https://www.thefabricator.com/thefabricator/article/laserwelding/stamping-with-a-better-idea)). That is industrial tube, not jewelry.
+- **Finishing.** Tumbling in steel shot and soapy water for about an hour ([Working Silver](https://workingsilver.com/?p=43851)).
+- **Marking.** Rings are engraved on a chuck rotary ([Laserax](https://laserax.com/laser-marking-machines/rotary)). Trotec gives 250 to 900 mm/s for marking stainless ([Trotec](https://www.troteclaser.com/en-sg/learn-support/helpcenter/deep-engraving-metal)).
+- **Blanks.** 316L blank bands come in US 5 to 15 in half sizes, 6, 8 and 10 mm wide (±0.2 mm), 1.5 to 2.0 mm thick, from 50 per size, with no price shown ([Gold Supplier](https://www.goldsupplier.com/provide/p173655173.html)). Umicore cuts its ring blanks from tube ([Umicore](https://jim-ca.umicore.com/en/products/custom/rings)).
+- **Factory prices.** 316L spinner rings list at about $0.25 to $2 a piece: $0.25 to $0.35 at a 2,800-piece minimum, $1 to $2 at 100 ([Global Sources](https://www.globalsources.com/manufacturers/spinner-ring.html)).
+- **Patent.** [US 11,224,268 B2](https://patents.google.com/patent/US11224268B2/en), "Dual band spinner ring", granted 2022-01-18. As indexed, claim 1 is an inner band, an outer band and a restriction means that keeps them together while the outer band turns; claim 2 adds round members between the bands.
+- **What it changed in the design.** Running clearance is now 0.2 mm on the diameter for the free slide and 0.1 mm for the screw, and the screw's groove is 1.2 mm wide so the 1.0 mm bump clears it by 0.1 mm a side. The specification's section 7 lays out a batch route of about 10 to 15 minutes' hand work a ring.

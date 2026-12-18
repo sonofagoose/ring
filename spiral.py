@@ -48,12 +48,15 @@ NUM_CAP = 1.1        # numerals on the sleeve
 NUM_GAP = 0.25       # porthole edge to numeral
 SHOW_MIN = 0.25      # least metal between a porthole's edge and the groove or the pin
 EDGE_MIN = 0.3       # least metal between the groove or the pin and the sleeve's edge
-TRACK_W = 0.8        # width of the groove inside the sleeve
-PIN_R = 0.5          # radius of the pin (or the ball's pocket) in the band
+TRACK_W = 1.2        # width of the groove inside the sleeve: clears the 1.0 mm bump by 0.1 mm a side
+PIN_R = 0.5          # radius of the bump or pin on the band (or of the ball's pocket)
 FLARE = 0.9          # free slide: each flared band edge that keeps the sleeve on (an estimate)
 BAND_WALL = 1.2
 SLEEVE_WALL = 0.9
-RUN_GAP = 0.05       # radial running clearance
+RUN_GAP = 0.10       # radial running clearance, Option A: 0.2 mm on the diameter, inside the 0.1-0.3 mm spinner rings use
+RUN_GAP_SCREW = 0.05 # Option B: 0.1 mm on the diameter, so the bump cannot ride out of its groove
+BUMP_H = 0.35        # Option B bump height (estimate): engages at least 0.25 mm at the widest gap
+GROOVE_D = 0.40      # Option B groove depth (estimate): clears the bump, leaves 0.5 mm of sleeve wall
 DENSITY = {"316L steel": 8.0, "titanium": 4.43}  # g/cm³
 
 PORTS = range(-1, 6)       # window cells relative to the tonic: IV I V ii vi iii vii°
@@ -224,8 +227,8 @@ def layout(v):
         for sign in (-1, 1):
             for k in range(30):
                 shift = sign * (1.6 + 0.04 * k)
-                paths = groove(v, pin_at, shift, n=4)
-                if porthole_gap(paths, [min(SIZES)]) < SHOW_MIN:
+                paths = groove(v, pin_at, shift)
+                if porthole_gap(paths, SIZES) < SHOW_MIN:   # the same test check_variant makes
                     continue
                 zs = [z for path in paths.values() for _, z in path]
                 t2, b2 = min(top, min(zs) - half - EDGE_MIN), max(bottom, max(zs) + half + EDGE_MIN)
@@ -305,6 +308,18 @@ def check_variant(v):
     return g
 
 
+def check_screw_fit():
+    worst_gap = 2 * RUN_GAP_SCREW            # sleeve pushed fully to the far side
+    engage = BUMP_H - worst_gap
+    wall_left = SLEEVE_WALL - GROOVE_D
+    side = (TRACK_W - 2 * PIN_R) / 2           # the bump's clearance each side, in the groove
+    assert engage >= 0.25 - 1e-9 and GROOVE_D >= BUMP_H + 0.05 - 1e-9 and wall_left >= 0.45 and side >= 0.1 - 1e-9
+    print(f"\nscrew fit: {2 * RUN_GAP_SCREW:.1f} mm clearance on the diameter; a bump {2 * PIN_R:.1f} mm across and {BUMP_H} mm "
+          f"high runs in a groove {TRACK_W} mm wide and {GROOVE_D} mm deep ({side:.1f} mm each side), engaging it by at least "
+          f"{engage:.2f} mm and leaving {wall_left:.1f} mm of sleeve wall "
+          f"(free slide runs looser, {2 * RUN_GAP:.1f} mm)")
+
+
 def check_reading():
     """Without clicks, how close to a key must the sleeve sit before the names read?"""
     print(f"\nreading without clicks (portholes {PORT_W:.2f} mm wide):")
@@ -357,15 +372,39 @@ def check_free_slide(v=FREE_SPIN):
     print(f"{'':<11} names sit whole within ±{slack:.2f} mm of the right height and read within ±{readable:.2f} mm; keys are "
           f"{LEAD / 12:.2f} mm apart, so parked mid-way the sleeve reads {int(readable / (LEAD / 12))} keys either side of C "
           f"without sliding")
-    print(f"{'':<11} same spin, one row apart: " + ", ".join(f"{name(m)} / {name(m - 12)}" for m in range(5, 8))
+    twins = [f"{name(m)} / {name(m - 12)}" for m in v.keys if m - 12 in v.keys]
+    print(f"{'':<11} " + (f"same spin, one row apart: {', '.join(twins)}" if twins else "no two keys share a spin")
           + f"; ring about {width:.1f} mm wide with {FLARE} mm flares (estimate)")
+
+
+def width_options():
+    """Ring width for two letter heights and two key ranges. Rows at the design letter height are
+    exact (checked by layout); rows at another height use the same cover-limited formula."""
+    rows = []
+    for cap in (CAP, 1.3):
+        lead = cap + ROW_GAP
+        for keys, span, travel in (("15 keys, C♭ to C♯", 34, 14), ("12 keys, D♭ to F♯", 28, 11)):
+            b = (span + travel) * lead / 12 + cap + 2 * COVER
+            rows.append((cap, keys, b, b + 2 * FLARE))
+    # the 12-key rows are a screw with a stop at each end (not the endless loop, whose ramp needs more room)
+    exact = {"15": layout(FREE_SPIN), "12": layout(Variant("12 keys", range(-5, 7), "ends", spring=False))}
+    for k, g in exact.items():  # the formula must agree with the checked layout at the design letter height
+        w = g["band"][1] - g["band"][0]
+        row = next(r for r in rows if r[0] == CAP and r[1].startswith(k))
+        assert abs(row[2] - w) < 0.05, (k, row[2], w)
+    print("\nring width, against 6 to 10 mm for typical spinner rings:")
+    print("  letters  keys                 Option B (screw)  Option A (flared, +2 x {:.1f} mm)".format(FLARE))
+    for cap, keys, b, a in rows:
+        print(f"  {cap:.1f} mm   {keys:<20} {b:5.1f} mm          {a:5.1f} mm")
+    return rows
 
 
 def print_sizes(g):
     width = g["band"][1] - g["band"][0]
     sleeve_w = g["sleeve"][1] - g["sleeve"][0]
     print(f"\nfree spin, ring {width:.2f} mm wide with {CAP} mm names (each extra mm of letter adds about 5 mm):")
-    print("  US size  bore   band OD  sleeve OD  mm per stop  bridge  weight: 316L   titanium")
+    print("  US size  bore   band OD  sleeve OD  mm per stop  bridge  weight: 316L   titanium   "
+          "band strip  sleeve strip A / B")
     for size in SIZES:
         b = bore(size)
         band_od = b + 2 * BAND_WALL
@@ -374,8 +413,11 @@ def print_sizes(g):
         vol = (math.pi / 4) * ((band_od ** 2 - b ** 2) * width + (sleeve_od ** 2 - sleeve_id ** 2) * sleeve_w)
         vol -= 7 * PORT_W * PORT_H * SLEEVE_WALL
         grams = "    ".join(f"{vol / 1000 * d:4.1f} g" for d in DENSITY.values())
+        band_strip = math.pi * (b + BAND_WALL)
+        strip_a = math.pi * (band_od + 2 * RUN_GAP + SLEEVE_WALL)
+        strip_b = math.pi * (band_od + 2 * RUN_GAP_SCREW + SLEEVE_WALL)
         print(f"  {size:>7}  {b:5.2f}   {band_od:5.2f}    {sleeve_od:5.2f}      {mm_per_stop(size):4.2f}"
-              f"      {mm_per_stop(size) - PORT_W:4.2f}           {grams}")
+              f"      {mm_per_stop(size) - PORT_W:4.2f}           {grams}     {band_strip:6.2f}     {strip_a:6.2f} / {strip_b:6.2f}")
 
 
 # ---- geometry for the sketch --------------------------------------------------------
@@ -442,7 +484,9 @@ def strips_svg(size=9, v=FREE_SPIN):
     out.append(f'<circle cx="{bx(g["pin_at"]):.2f}" cy="{yb + pz - bt:.2f}" r="{PIN_R}" fill="#fff" stroke="#c0392b" stroke-width=".25"/>')
     out.append(f'<text x="{bx(g["pin_at"]) + 1:.2f}" y="{yb + pz - bt + 2.6:.2f}" font-size="1.8" fill="#c0392b">Option B bump</text>')
     # sleeve strip
-    out.append(f'<text x="{x0}" y="{ys - 2.2:.2f}" font-size="2.4" font-weight="600" fill="#111">Sleeve: 0.9 mm sheet, {sleeve_len:.2f} × {sb - st:.2f} mm</text>')
+    screw_len = math.pi * (b + 2 * BAND_WALL + 2 * RUN_GAP_SCREW + SLEEVE_WALL)
+    out.append(f'<text x="{x0}" y="{ys - 2.2:.2f}" font-size="2.4" font-weight="600" fill="#111">Sleeve: 0.9 mm sheet, '
+               f'{sleeve_len:.2f} mm (Option A) or {screw_len:.2f} mm (Option B) × {sb - st:.2f} mm</text>')
     out.append(f'<rect x="{x0}" y="{ys:.2f}" width="{sleeve_len:.2f}" height="{sb - st:.2f}" fill="#3a3f46" stroke="#222" stroke-width=".2"/>')
     pw = PORT_W / mm_per_stop(size) * sleeve_len / 12
     for r in PORTS:
@@ -504,5 +548,8 @@ if __name__ == "__main__":
     print()
     layouts = {v: check_variant(v) for v in VARIANTS}
     check_free_slide()
+    check_free_slide(ENDLESS_12)
+    check_screw_fit()
     check_reading()
+    width_options()
     print_sizes(layouts[FREE_SPIN])
